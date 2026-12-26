@@ -1,0 +1,2383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapEdit · Interactive Map Editing &amp; Visual Comparison Explorer</title>
+<link rel="icon" href="data:,">
+<style>:root{--green:#007e6d;--ink:#142738;--sub:#5a6d7e;--line:#dfe6eb;--bg:#f4f7f9;--tint:#e6f5f1;font:14px/1.5 Inter,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column}
+header,.brand,nav,.tools,:is(#toolbar,#crossBar),:is(#legend,#methods),.group,.row,.bar,.line,.segments,.tag,.badge,button,.filters{display:flex;align-items:center}
+header{background:#fff;flex:none;height:66px;padding:0 23px;border-bottom:1px solid var(--line);gap:clamp(20px,4vw,72px)}
+.brand{font:bold 23px Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.85px;gap:9px}
+.brand small{letter-spacing:.4px;color:var(--green);background:var(--tint);border-radius:5px;padding:3px 6px;font:700 11px Arial}
+nav{height:100%;gap:clamp(8px,1.6vw,30px)}
+button,select,input{color:inherit;font:inherit;min-width:0}
+button,select{cursor:pointer;border:1px solid transparent;background:none;padding:7px 10px;border-radius:7px;white-space:nowrap}
+button{justify-content:center;gap:6px;font-weight:550;line-height:1.4}
+button:disabled{opacity:.38;cursor:default}
+button:hover:not(:disabled),select:hover{background:var(--bg);color:var(--green)}
+:focus-visible{outline:2px solid #0da38c;outline-offset:2px}
+svg{flex:none;vertical-align:middle}
+nav button{height:100%;position:relative;border-radius:0;color:var(--sub);gap:8px;padding:0 6px;font-size:14px}
+nav button.active{color:var(--green);font-weight:700}
+nav button.active:after{content:"";height:3px;background:var(--green);position:absolute;bottom:-1px;left:0;right:0;border-radius:3px}
+.tools{margin-left:auto;gap:3px}
+.tools button{padding:7px;color:#405567}
+.tools button:nth-child(3){border-left-color:var(--line);border-radius:0;margin-left:5px;padding-left:13px}
+main{flex:1;min-height:0}
+:is(#explore,#visual){display:flex;flex-direction:column;padding:0 16px;gap:0}
+:is(#toolbar,#crossBar),:is(#legend,#methods),.line{justify-content:space-between;gap:10px}
+:is(#toolbar,#crossBar),:is(#legend,#methods){flex:none;min-height:64px}
+.group,.row,.filters{gap:7px}
+.row,.filters{flex-wrap:wrap}
+.bar{gap:5px}
+select,.outline{background:white;border:1px solid #d6e0e6;min-height:35px}
+select{padding:6px 9px}
+#city{font-weight:650;font-size:15px}
+.picker{display:flex;align-items:center;border-radius:8px;border:1px solid #cedbdc;padding-left:11px;background:white;color:var(--green)}
+.picker select{border:none;color:var(--ink);max-width:165px;padding-left:5px}
+#tour{max-width:190px}
+#scene{color:var(--sub);font-size:13px;padding:0 6px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 5px}
+.segments{background:#e6edf1;padding:3px;border-radius:9px;gap:1px}
+.segments button{color:#506272;padding:6px 13px;font-size:13px}
+.segments .active,button.active.outline{background:white;color:var(--green);box-shadow:0 1px 4px #103e4c1c}
+.primary,.primary:hover:not(:disabled){background:var(--green);color:white;border:1px solid var(--green)}
+.primary:hover:not(:disabled){background:#006c5e}
+:is(#workspace,#crossBody){min-height:0;flex:1;display:flex;gap:13px;position:relative}
+:is(#atlas,#arena),aside,.card,dialog{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+:is(#atlas,#arena){flex:1;min-width:0;position:relative;background:#dde5e9;isolation:isolate}
+canvas{display:block;touch-action:none;user-select:none}
+#map{width:100%;height:100%;cursor:grab}
+#map:active{cursor:grabbing}
+#map:focus{outline:none}
+:is(#swipe,#xSwipe),#markers{position:absolute;inset:0;pointer-events:none}
+:is(#divider,#handle),.tag,#markers button{pointer-events:auto;position:absolute}
+:is(#divider,#handle){height:100%;top:0;width:26px;cursor:ew-resize;transform:translateX(-50%);touch-action:none;display:grid;place-items:center}
+:is(#divider,#handle):before{position:absolute;content:"";width:2.5px;height:100%;background:white;box-shadow:0 0 5px #0007}
+:is(#divider,#handle) span{position:relative;display:grid;place-items:center;border-radius:100%;height:44px;width:44px;background:white;box-shadow:0 2px 10px #0004;color:#163247;left:-9px}
+.tag,:is(#scale,#xScale),:is(#credit,#xCredit),:is(#tip,#xTip),:is(#notice,#xNote){background:#0e2236da;color:white;font-size:12px;letter-spacing:.1px;box-shadow:0 1px 6px #0001}
+.tag{top:17px;border:1px solid #ffffff38;padding:7px 12px;gap:9px;backdrop-filter:blur(5px)}
+.tag:hover:not(:disabled){background:#142738;color:white}
+:is(#leftTag,#leftLabel){left:17px}
+:is(#rightTag,#rightLabel){right:17px}
+.swatch{width:18px;border-top:3px solid var(--c);display:inline-block}
+.swatch.h{border-top-style:dashed}
+#markers button{transform:translate(-50%,-50%);color:var(--green);border-radius:100%;background:white;height:30px;width:30px;border:2px solid var(--green);box-shadow:0 1px 6px #0006}
+:is(#mapTools,#xTools){position:absolute;top:76px;left:16px;display:grid;gap:9px}
+:is(#mapTools,#xTools)>div,#fold,#chooser,:is(#layers,#xLayers){background:#fff;border-radius:8px;box-shadow:0 2px 9px #10263633}
+:is(#mapTools,#xTools) button{width:36px;height:36px;padding:0}
+:is(#mapTools,#xTools) button+button{border-top-color:var(--line);border-radius:0 0 8px 8px}
+:is(#mapTools,#xTools) .active,#panel button.active{background:var(--tint);color:var(--green)}
+#fold{position:absolute;right:0;top:60%;width:23px;padding:12px 0;border-radius:8px 0 0 8px}
+:is(#scale,#xScale),:is(#credit,#xCredit),:is(#tip,#xTip),:is(#notice,#xNote),#chooser,:is(#layers,#xLayers){position:absolute;border-radius:5px}
+:is(#scale,#xScale){bottom:13px;left:15px;padding:4px 9px 7px;text-align:center;line-height:1.25}
+:is(#scale,#xScale) i{display:block;height:5px;border:solid white;border-width:0 1.5px 1.5px}
+:is(#credit,#xCredit){bottom:0;right:0;padding:2px 7px;font-size:10px;max-width:65%;border-radius:6px 0 0}
+:is(#tip,#xTip),:is(#notice,#xNote){padding:6px 9px;pointer-events:none;max-width:90%}
+:is(#notice,#xNote){bottom:32px;left:50%;transform:translateX(-50%)}
+:is(#notice,#xNote):empty{display:none}
+#chooser,:is(#layers,#xLayers){padding:10px;max-height:70%;overflow:auto;max-width:85%}
+:is(#layers,#xLayers){top:78px;left:62px;font-size:13px}
+:is(#layers,#xLayers) label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px}
+input{accent-color:var(--green)}
+aside{width:clamp(330px,26vw,415px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+aside section{padding:15px 18px;border-bottom:1px solid var(--line)}
+aside section:last-child{border-bottom:none}
+aside .cap{font-size:12px;letter-spacing:.6px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:7px}
+h1,h2,h3,p{margin:0}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.4px}
+h2{font-size:18px;line-height:1.4}
+h3{font-size:14px;line-height:1.5;font-weight:650}
+h3+*,p+p,.mt{margin-top:10px}
+p,.muted,small,summary{color:var(--sub);font-size:13px}
+p{line-height:1.7}
+small{font-size:12px}
+.badge{color:var(--c);background:color-mix(in srgb,var(--c) 11%,white);font:bold 12px Arial;padding:6px 9px;border-radius:6px;letter-spacing:.4px;gap:6px}
+.badge:before,.dot{display:inline-block;content:"";width:7px;height:7px;background:var(--c);border-radius:50%}
+#local,.compareMap{width:100%;height:clamp(145px,21vh,225px);border-radius:8px;background:#e6ebed}
+#panel .segments{margin:11px 0 9px;background:#f1f5f7}
+#panel .segments button{flex:1;font-size:12px;padding:5px 3px}
+#panel .segments .active{background:white}
+#panel .wide{width:100%;font-size:13px}
+#panel .bar button{flex:1;font-size:12px;padding:6px}
+#panel button{font-size:13px}
+#panel h2{overflow-wrap:anywhere;font-size:17px}
+#panel .id{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#536c7b}
+#panel .line button{padding:3px}
+#panel .metric{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 4px}
+.metric strong{display:block;font-size:17px;font-weight:620}
+.metric small{display:block}
+details{font-size:12px;overflow-wrap:anywhere}
+summary{cursor:pointer;padding:4px 0}
+.detail{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:8px 0;font-size:12px}
+.detail span{color:var(--sub)}
+.detail b{text-align:right;overflow-wrap:anywhere;font-weight:500}
+#trace .commit{border-color:var(--green);color:var(--green);background:#ebf8f5}
+#trace .state.selected{box-shadow:0 0 0 2px #142738}
+#trace .state{font-size:12px;padding:5px 8px}
+#trace .line strong{font-size:12px;color:var(--green)}
+:is(#legend,#methods){min-height:57px;overflow:auto}
+:is(#legend,#methods) button{font:550 12px "Segoe UI",Arial,"Noto Sans CJK SC",sans-serif;padding:7px}
+:is(#legend,#methods) button.off{opacity:.48;text-decoration:line-through}
+:is(#legend,#methods) .group{gap:4px}
+:is(#legend,#methods) .active{background:var(--tint);color:var(--green)}
+#status{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#142738;color:white;padding:9px 18px;border-radius:8px;z-index:6}
+#status:empty{display:none}
+dialog{color:inherit;max-width:min(480px,94vw);padding:22px;overflow:auto}
+dialog::backdrop{background:#10263862}
+dialog p{margin-top:12px}
+dialog input{width:100%;padding:8px}
+#other{overflow:auto;padding:26px max(18px,calc((100% - 1220px)/2)) 35px}
+.card{padding:20px 22px;margin:16px 0;overflow:auto}
+.card h2{margin-bottom:8px}
+.columns{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.columns .card{margin:8px 0}
+.filters{margin-top:16px}
+.stack{display:flex;gap:2px;height:12px;border-radius:5px;overflow:hidden;margin:12px 0 14px}
+.stack button{border-radius:0;padding:0;min-width:2px}
+.stack button:hover{opacity:.8}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.counts button{justify-content:space-between;background:var(--bg);font-size:12px}
+.counts small{display:block;text-align:right}
+table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:10px 14px}
+th{text-align:right;cursor:pointer;color:var(--sub);font-size:13px;background:var(--bg)}
+td:first-child,th:first-child{text-align:left}
+tr.highlight{background:#e9f7f4;color:#00695c;font-weight:650}
+td button,th button{display:inline-flex;padding:3px 5px}
+td.best{font-weight:750;text-decoration:underline;text-underline-offset:4px}
+#crossMap{width:100%;height:clamp(340px,48vh,540px);background:#e9eff3;margin-top:12px;border-radius:9px;cursor:grab}
+.compareMap{height:clamp(255px,38vh,465px)}
+#other select{max-width:100%}
+#other .row select{max-width:205px}
+body.clean header,body.clean :is(#toolbar,#crossBar),body.clean :is(#mapTools,#xTools),body.clean aside,body.clean #markers{display:none}
+body.clean :is(#explore,#visual){padding:0}
+body.clean :is(#atlas,#arena){border-radius:0}
+@media(min-width:1450px){:is(#toolbar,#crossBar){min-height:70px}aside section{padding:17px 21px}}
+@media(max-width:1280px){#scene,.hideSmall{display:none}header{gap:24px;padding:0 15px}nav{gap:10px}nav button{font-size:13px}.segments button{padding:6px 9px}}
+@media(max-width:1080px){:is(#explore,#visual){padding:0 9px}:is(#toolbar,#crossBar),:is(#legend,#methods),nav{overflow:auto;scrollbar-width:none}:is(#toolbar,#crossBar){min-height:57px}:is(#toolbar,#crossBar)>*{flex:none}#tour{max-width:145px}header{gap:12px}nav{gap:2px}nav button svg{display:none}.tools button{padding:6px}:is(#workspace,#crossBody){gap:8px}aside{width:308px}aside section{padding:12px}.line{flex-wrap:wrap}}
+@media(max-width:850px){
+header{height:86px;flex-wrap:wrap;gap:0;padding:4px 10px 0}.brand{font-size:20px}.brand svg{width:28px;height:28px}nav{height:39px;order:3;width:100%;justify-content:space-between}nav button{padding:0 5px;font-size:12px}
+:is(#explore,#visual){padding:0 6px}:is(#toolbar,#crossBar){min-height:52px;gap:8px}:is(#toolbar,#crossBar) .group{gap:4px}:is(#toolbar,#crossBar) .outline{padding:6px}
+:is(#toolbar,#crossBar) #modes{order:-1}:is(#toolbar,#crossBar) #modes svg{display:none}:is(#toolbar,#crossBar) .segments button{padding:5px 7px}#tour{max-width:125px}
+:is(#workspace,#crossBody){flex-direction:column;gap:5px}:is(#atlas,#arena){min-height:0}aside{width:100%;max-height:37dvh;flex:none}:is(#legend,#methods){min-height:46px}
+#fold{width:28px}:is(#mapTools,#xTools){left:9px;top:53px;gap:4px}:is(#mapTools,#xTools) button{width:31px;height:31px}.tag{top:9px;font-size:11px;padding:5px 7px}:is(#leftTag,#leftLabel){left:8px}:is(#rightTag,#rightLabel){right:8px}
+:is(#credit,#xCredit){font-size:9px;max-width:58%}:is(#scale,#xScale){left:7px;bottom:6px;font-size:10px}
+#panel .metric{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.card{padding:14px}#other{padding:15px 10px}
+#local{height:170px}h1{font-size:20px}
+}
+@media(max-height:590px){aside{max-height:100%}:is(#workspace,#crossBody){flex-direction:row}aside{width:40vw}:is(#mapTools,#xTools){display:flex;top:auto;bottom:38px}:is(#mapTools,#xTools)>div{display:flex}:is(#toolbar,#crossBar),:is(#legend,#methods){min-height:44px}header{height:43px;flex-wrap:nowrap}nav{width:auto;order:0}.tools{margin-left:auto}}
+/* Linked map panels */
+#crossBar,#methods,#toolbar,#legend{overflow-x:auto;scrollbar-width:thin}
+#crossBar>*,#methods>*,#toolbar>*,#legend>*{flex:none}
+#crossBar,#methods{font-size:13px}
+#crossBar button,#methods button{padding:7px 9px}
+#methods button.active,#crossBar .methodSelect button.active{color:var(--green);background:#d9f1eb}
+#crossBar .group{gap:4px}
+#xTour{max-width:158px}
+#lhs,#rhs{width:130px;font-weight:600}
+#rhs:disabled{opacity:1;color:var(--green);background:#f0faf7}
+#panes{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:3px;background:#edf3f6}
+#panes.dual{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panes.eight{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.pane{position:relative;min-width:0;min-height:0;overflow:hidden}
+.pane canvas{width:100%;height:100%;cursor:grab}
+.pane canvas:active{cursor:grabbing}
+.paneTitle,#xKey{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:7px;background:#102738df;color:white;border-radius:6px;font-size:12px;padding:6px 10px}
+.bare .paneTitle{visibility:hidden}
+#xKey{top:auto;bottom:17px;left:50%;transform:translateX(-50%);gap:13px;white-space:nowrap;pointer-events:none}
+#xKey .dot{margin-right:2px;width:9px;height:9px}
+#methods .method{color:#445967;background:white;border:1px solid var(--line)}
+#methods .method.onLeft,#methods .method.onRight{border-color:#0a8674;color:#00685e;background:#e8f8f4}
+.method.onLeft:before,.method.onRight:before{content:'L';color:#fff;background:#007e6d;padding:2px 4px;border-radius:3px;font:bold 10px Arial}
+.method.onRight:before{content:'R'}
+#xLayers{min-width:min(260px,78%);max-height:calc(100% - 90px)}
+#xLayers input{max-width:46%}
+.hold{user-select:none;touch-action:none}
+.inspectorGrid{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+.inspectorGrid button{flex-direction:column;overflow:hidden;padding:0 0 4px;border:1px solid var(--line);gap:4px;background:var(--bg);font-size:12px}
+.inspectorGrid :is(.accent,button:hover){border-color:var(--green);color:var(--green);background:var(--tint)}
+.inspectorGrid canvas{width:100%;height:clamp(78px,11.8vh,142px);pointer-events:none}
+.wide{width:100%}
+#inspect details{margin-top:10px}
+body.clean #visual #methods,body.clean #crossBar,body.clean #xLayers{display:none}
+.gallery>h2{margin:30px 0 12px}
+.gallery a{color:var(--green);font-weight:600;text-decoration:none;padding:8px}
+.cards{display:grid;gap:17px;grid-template-columns:repeat(auto-fill,minmax(min(265px,100%),1fr))}
+.cards article{border:1px solid var(--line);border-radius:12px;background:white;overflow:hidden;display:flex;flex-direction:column}
+.cards img{width:100%;aspect-ratio:2/1;object-fit:cover;background:#d8e2e6}
+.cards article>div{padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;flex:1}
+.cards h2{font-size:16px;margin:3px 0 6px}
+.cards p{flex:1;margin-bottom:13px}
+.cards button{font-size:13px;color:var(--green)}
+@media(max-width:1320px){#crossBar,#methods,.methodSelect select{font-size:12px}#crossBar button,#methods button{padding:7px}#lhs,#rhs{width:114px}#xTour{max-width:126px}#methods .group{gap:3px}}
+@media(max-width:850px){#panes.eight{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}#crossBar,#methods{scrollbar-width:none}.paneTitle{font-size:11px;padding:4px 6px;top:5px;left:5px}#xKey{bottom:39px;font-size:10px;gap:5px;white-space:normal;width:max-content;max-width:96%}#inspect .inspectorGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#inspect .inspectorGrid button{font-size:10px}#inspect .inspectorGrid canvas{height:70px}#xLayers{top:26px;left:46px;max-height:85%}#inspect small{font-size:10px}}
+@media(max-height:590px){#panes.eight{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+
+#osmKey{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:6px;background:#102638df;color:white;font-size:12px;pointer-events:none}
+#leaveClean{display:none}
+body.clean #leaveClean{display:block;position:fixed;right:8px;bottom:26px;color:white;background:#142738b8;font-size:16px}
+body.clean :is(#legend,#fold,#layers){display:none}
+.statePair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--sub);margin:10px 0}
+.statePair canvas{width:100%;height:112px;border-radius:6px}
+.density{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:14px 0}
+.density canvas{width:100%;aspect-ratio:2.5;cursor:crosshair;touch-action:pan-y}
+@media(max-width:850px){.density{grid-template-columns:1fr}#osmKey{bottom:45px;width:max-content}#panel .cap{letter-spacing:0}#methods .group{gap:2px}}
+@media(max-width:1420px){#scene{display:none}#toolbar .segments button{padding:6px 7px}}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" title="Interactive Map Editing &amp; Visual Comparison Explorer">
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#007e6d"/><path d="m6 22 12 6 12-6M6 17l12 6 12-6" stroke="#abe5d5" stroke-width="2" stroke-linejoin="round"/><path d="m6 12 12-6 12 6-12 6z" fill="white"/><path d="m15 10 6 3-3 1.5-6-3z" fill="#007e6d"/></svg>
+    MapEdit <small>V4</small>
+  </div>
+  <nav id="nav"></nav>
+  <div class="tools" id="tools"></div>
+</header>
+<main id="explore">
+  <div id="toolbar"></div>
+  <div id="workspace">
+    <section id="atlas">
+      <canvas id="map" tabindex="0" aria-label="MapEdit"></canvas>
+      <div id="swipe">
+        <button id="leftTag" class="tag"></button><button id="rightTag" class="tag"></button>
+        <div id="divider" tabindex="0" role="slider" aria-label="Swipe" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      </div>
+      <div id="mapTools"></div>
+      <div id="markers"></div>
+      <button id="fold"></button>
+      <div id="scale"></div>
+      <div id="credit"></div>
+      <div id="osmKey" hidden></div><div id="notice"></div>
+      <div id="tip" hidden></div>
+      <div id="chooser" hidden></div>
+      <div id="layers" hidden></div>
+    </section>
+    <aside id="panel"></aside>
+  </div>
+  <div id="legend"></div>
+</main>
+<main id="visual" hidden>
+  <div id="crossBar"></div>
+  <div id="crossBody">
+    <section id="arena">
+      <div id="panes"></div>
+      <div id="xSwipe">
+        <button id="leftLabel" class="tag"></button><button id="rightLabel" class="tag"></button>
+        <div id="handle" role="slider" aria-label="Swipe" tabindex="0" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      </div>
+      <div id="xTools"></div>
+      <div id="xLayers" hidden></div>
+      <div id="xTip" hidden></div>
+      <div id="xKey" hidden></div><div id="xNote"></div>
+      <div id="xScale"></div><div id="xCredit"></div>
+    </section>
+    <aside id="inspect" hidden></aside>
+  </div>
+  <div id="methods"></div>
+</main>
+<main id="other" hidden></main>
+<button id="leaveClean" data-act="clean">×</button><dialog id="dialog"></dialog>
+<div id="status" role="status">MapEdit · 正在读取实验数据…</div>
+<script src="./mapedit-data-1.js"></script>
+<script src="./mapedit-data-2.js"></script>
+
+<script>'use strict'
+const el=id=>document.getElementById(id)
+const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
+const center=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2]
+const colors={H:'#ffda55',A:'#00e3ad',M:'#429aff',R:'#ffa445',D:'#ff537f',U:'#d8e2e6',C:'#c5b8e9'}
+const inks={A:'#008d76',M:'#2775ca',R:'#b85c09',D:'#c43360',U:'#536d7e',C:'#7557ac',H:'#ab8212'}
+const kind=o=>o.code[0]
+const layers='AMRDUC'
+const full='AMRD'
+const nameOf=k=>({H:'Historical OSM',A:'ADD',M:'MOVE',R:'REPLACE',D:'DELETE',U:tr('未改动','Unchanged'),C:tr('复杂组','Group')})[k]
+const intersects=(a,b)=>a[0]<=b[2]&&a[1]<=b[3]&&a[2]>=b[0]&&a[3]>=b[1]
+const inside=(p,b)=>p[0]>=b[0]&&p[0]<b[2]&&p[1]>=b[1]&&p[1]<b[3]
+const cache=new Map(), photos=new Map()
+async function data(path){
+  if(offline) {
+    if(!(path in offline)) throw Error(path)
+    return offline[path]
+  }
+  const res=await fetch('data/'+path)
+  if(!res.ok) throw Error(path+' · '+res.status)
+  return res.json()
+}
+function photo(path){
+  if(photos.has(path)){
+    const img=photos.get(path)
+    photos.delete(path)
+    photos.set(path,img)
+    return img.naturalWidth ? img : null
+  }
+  const img=new Image()
+  photos.set(path,img)
+  img.onload=paint
+  img.onerror=()=>failure(Error(path))
+  img.src=offline ? offline[path] : 'data/'+path
+  if(photos.size>160) photos.delete(photos.keys().next().value)
+  return null
+}
+function indexCity(meta,items,tiles,root){
+  const cells=new Map(), byId=new Map()
+  function visit(b,fn){
+    for(let x=Math.floor(b[0]/70);x<=Math.floor(b[2]/70);x++)
+      for(let y=Math.floor(b[1]/70);y<=Math.floor(b[3]/70);y++)fn(x+'_'+y)
+  }
+  for(const o of items.objects){
+    byId.set(o.id,o)
+    visit(o.bounds,key=>{
+      if(!cells.has(key))cells.set(key,[])
+      cells.get(key).push(o)
+    })
+  }
+  function query(b){
+    const s=new Set()
+    visit(b,key=>cells.get(key)?.forEach(o=>{if(intersects(b,o.bounds))s.add(o)}))
+    return [...s]
+  }
+  return {...meta,...tiles,...items,root,byId,query}
+}
+async function loadCity(city,letter){
+  const root=offline?letter:city
+  if(!cache.has(root)){
+    const [items,tiles]=await Promise.all(['objects','tiles'].map(k=>data(root+'/'+k+'.json')))
+    cache.set(root,indexCity(cities[city],items,tiles,root))
+  }
+  return cache.get(root)
+}
+function fit(b,w,h,pad=1){
+  const [x,y]=center(b)
+  return {x,y,z:Math.min(w/(b[2]-b[0]),h/(b[3]-b[1]))/pad}
+}
+function frame(canvas,camera,ratio=Math.min(2,devicePixelRatio)){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
+  if(canvas.width!==Math.round(w*ratio))canvas.width=Math.round(w*ratio)
+  if(canvas.height!==Math.round(h*ratio))canvas.height=Math.round(h*ratio)
+  const ctx=canvas.getContext('2d')
+  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+  ctx.clearRect(0,0,w,h)
+  const {x,y,z}=camera
+  const screen=([a,b])=>[(a-x)*z+w/2,(y-b)*z+h/2]
+  const world=([u,v])=>[x+(u-w/2)/z,y-(v-h/2)/z]
+  const bounds=[...world([0,h]),...world([w,0])]
+  return {w,h,z,ctx,screen,world,bounds,ratio}
+}
+function pathOf(f,geom,dx=0,dy=0){
+  const path=new Path2D()
+  for(const poly of geom||[])for(const ring of poly){
+    ring.forEach(([u,v],i)=>path[i?'lineTo':'moveTo'](...f.screen([u+dx,v+dy])))
+    path.closePath()
+  }
+  return path
+}
+function outline(f,geom,color,width=2,fill=0,dash=[],dx=0,dy=0,halo=false){
+  const p=pathOf(f,geom,dx,dy),c=f.ctx
+  c.save()
+  c.lineJoin='round'
+  c.lineCap='round'
+  if(fill){
+    c.save();c.globalAlpha*=fill;c.fillStyle=color;c.fill(p,'evenodd');c.restore()
+  }
+  c.setLineDash(dash)
+  if(halo){
+    c.strokeStyle='#081a2e99';c.lineWidth=width+2.2;c.stroke(p)
+  }
+  c.strokeStyle=color;c.lineWidth=width;c.stroke(p)
+  c.restore()
+  return p
+}
+function clip(f,x1,y1,x2,y2,fn){
+  f.ctx.save()
+  f.ctx.beginPath()
+  f.ctx.rect(x1,y1,x2-x1,y2-y1)
+  f.ctx.clip()
+  fn()
+  f.ctx.restore()
+}
+function background(f,db){
+  const [l,b,r,t]=db.bounds
+  const [x,y]=f.screen([l,t]),[u,v]=f.screen([r,b])
+  const level=clamp(Math.round(Math.log2(1/(db.gsd*f.z*f.ratio))),0,db.levels.length-1)
+  const step=db.gsd*2**level, size=512*step
+  const [nx,ny]=db.levels[level]
+  let missing=0
+  clip(f,x,y,u,v,()=>{
+    for(let i=Math.max(0,Math.floor((f.bounds[0]-l)/size));i<Math.min(nx,Math.ceil((f.bounds[2]-l)/size));i++)
+      for(let j=Math.max(0,Math.floor((t-f.bounds[3])/size));j<Math.min(ny,Math.ceil((t-f.bounds[1])/size));j++){
+        const img=photo(`${db.root}/${level}/${i}_${j}.jpg`)
+        if(!img){missing++;continue}
+        // Round shared tile edges in device pixels. Each edge moves at most half a device pixel.
+        const snap=n=>Math.round(n*f.ratio)/f.ratio
+        const a=x+i*size*f.z,d=y+j*size*f.z
+        f.ctx.drawImage(img,snap(a),snap(d),snap(a+img.width*step*f.z)-snap(a),snap(d+img.height*step*f.z)-snap(d))
+      }
+  })
+  return missing
+}
+function arrow(f,o){
+  const a=f.screen(o.before.center),b=f.screen(o.after.center), c=f.ctx
+  const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
+  c.save()
+  c.strokeStyle='#122b41';c.fillStyle=colors.H;c.lineWidth=2
+  c.beginPath();c.arc(...a,3.6,0,Math.PI*2);c.fill();c.stroke()
+  for(const [color,size] of [['#15263a',5],['white',2.5]]){
+    c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(...a);c.lineTo(...b)
+    for(const sign of [-1,1]){
+      c.moveTo(...b);c.lineTo(b[0]-8*Math.cos(angle+sign*.58),b[1]-8*Math.sin(angle+sign*.58))
+    }
+    c.stroke()
+  }
+  c.fillStyle=colors.M;c.strokeStyle='#122b41';c.lineWidth=1.6
+  c.beginPath();c.arc(...b,3,0,Math.PI*2);c.fill();c.stroke()
+  c.restore()
+}
+function geometry(o,side){
+  if(side==='H')return o.h
+  if(restoring&&o===selected)return o.h
+  return o.u||((showDeleted&&o.code==='D')?o.h:null)
+}
+function visible(o,side){
+  if(peek===0||peek===5)return side==='H'?o.h:o.u
+  if(onlyOne&&o!==selected)return
+  if(mode==='diff'&&side==='U'&&o.code==='D'&&!(restoring&&selected===o))return
+  return filters.includes(kind(o))&&(side==='H'?historic&&alpha.H>0:updated&&alpha.U>0)&&geometry(o,side)
+}
+// Compute historical-only, updated-only and shared coverage from visible footprints.
+function editDifference(f,items){
+  const {ctx,w,h}=f
+  const mask=(side,color)=>{
+    const layer=document.createElement('canvas')
+    layer.width=ctx.canvas.width;layer.height=ctx.canvas.height
+    const c=layer.getContext('2d')
+    c.setTransform(ctx.getTransform());c.fillStyle=color
+    for(const o of items){
+      const g=visible(o,side)
+      if(g)c.fill(pathOf(f,g),'evenodd')
+    }
+    return layer
+  }
+  const old=mask('H',colors.D),now=mask('U',colors.A)
+  ctx.save();ctx.globalAlpha=.65
+  ctx.drawImage(old,0,0,w,h);ctx.drawImage(now,0,0,w,h)
+  const shared=old.getContext('2d')
+  shared.globalCompositeOperation='source-in';shared.drawImage(now,0,0,w,h)
+  shared.globalCompositeOperation='source-in';shared.fillStyle=colors.U;shared.fillRect(0,0,w,h)
+  ctx.drawImage(old,0,0,w,h);ctx.restore()
+}
+let pairCursor=null
+function paneX(x,w){
+  return mode==='pair'&&peek===null?x+(x<w/2?1:-1)*w/4:x
+}
+function drawMain(ratio){
+  const f=frame(el('map'),cam,ratio)
+  if(!f||!db)return
+  const dual=mode==='pair'&&peek===null
+  let missing=dual?0:background(f,db)
+  const {w,h,ctx,z}=f
+  const items=db.query(f.bounds)
+  if(selected&&items.includes(selected))items.push(...items.splice(items.indexOf(selected),1))
+  const pure=space||mode==='image'&&peek===null
+  const swipe=mode==='swipe'&&peek===null
+  el('swipe').hidden=!swipe&&!dual
+  el('divider').hidden=!swipe
+  el('divider').style.left=split*100+'%'
+  el('divider').setAttribute('aria-valuenow',Math.round(split*100))
+  const size=z<.8?1:z<3?1.6:2.1
+  function draw(side){
+    const old=side==='H'
+    for(const o of items){
+      const g=visible(o,side)
+      if(!g)continue
+      const focus=selected===o||hover===o
+      const k=old||restoring&&o===selected?'H':kind(o)
+      const thick=size*lineScale+(focus?1.5:0)
+      ctx.globalAlpha=alpha[side]*(k==='U'&&!focus?.78:1)
+      if(focus)outline(f,g,'#fff',thick+2,.05)
+      outline(f,g,colors[k],thick,k==='H'?0:alpha.fill+(focus?.16:0),k==='H'?[6,4]:k==='D'?[3,4]:[],0,0,z>1.5)
+      if(k==='D'&&z>.7){
+        const [x,y]=f.screen(o.owner),s=clamp(z*1.6,4,10)
+        ctx.lineWidth=3;ctx.strokeStyle=colors.D;ctx.beginPath()
+        ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y-s);ctx.lineTo(x-s,y+s);ctx.stroke()
+      }
+      if(focus&&o===selected&&z>13){
+        ctx.fillStyle=colors[k]
+        for(const polygon of g)for(const ring of polygon)for(const pt of ring){
+          const [x,y]=f.screen(pt);ctx.fillRect(x-2.5,y-2.5,5,5)
+        }
+      }
+    }
+    ctx.globalAlpha=1
+  }
+  if(!pure){
+    const [l,b,r,t]=db.bounds
+    const region=fn=>clip(f,...f.screen([l,t]),...f.screen([r,b]),()=>{
+      fn()
+      if(db.gaps.length)outline(f,db.gaps,'#253846',1,.58,[4,4])
+    })
+    if(dual){
+      for(let i=0;i<2;i++)clip(f,i*w/2,0,(i+1)*w/2,h,()=>{
+        ctx.translate((2*i-1)*w/4,0)
+        missing+=background(f,db)
+        region(()=>draw((i===0)!==swap?'H':'U'))
+        if(pairCursor)crosshair(f,pairCursor)
+      })
+      ctx.fillStyle='white';ctx.fillRect(w/2-1,0,2,h)
+    }else region(()=>{
+      if(peek!==null)draw(peek===0?'H':'U')
+      else if(mode==='diff')editDifference(f,items)
+      else if(swipe){
+        clip(f,0,0,w*split,h,()=>draw(swap?'U':'H'))
+        clip(f,w*split,0,w,h,()=>draw(swap?'H':'U'))
+      }else{
+        draw('U');draw('H')
+        if(selected?.code==='M'&&visible(selected,'U')&&visible(selected,'H')&&!restoring)arrow(f,selected)
+      }
+    })
+    if(box&&!dual){
+      const [x,y]=f.screen([box[0],box[3]]),[a,d]=f.screen([box[2],box[1]])
+      ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='#007e6d38';ctx.fillRect(x,y,a-x,d-y);ctx.strokeRect(x,y,a-x,d-y)
+    }
+  }
+  el('markers').innerHTML=!offline&&!pure&&!dual&&z<.65?db.cases.map(c=>{
+    const [x,y]=f.screen(center(c.bbox))
+    return `<button style="left:${x}px;top:${y}px" data-case="${c.letter}">${c.letter}</button>`
+  }).join(''):''
+  const dist=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000].filter(d=>d*z<Math.min(w*.26,114)).pop()||.1
+  el('scale').innerHTML=`${dist} m<i style="width:${dist*z}px"></i>`
+  el('notice').textContent=boxMode?tr('拖动框选街区','Drag to select'):restoring?tr('局部模拟 · 按住还原','Local preview · restored'):missing?tr('影像加载中…','Loading tiles…'):''
+  const key=el('osmKey')
+  key.hidden=mode!=='diff'||peek!==null
+  key.textContent=tr('红 · 移除　青 · 新增　灰 · 共有','Red · removed   Teal · added   Gray · shared')
+  updateCounts(dual?viewBounds():f.bounds)
+}
+function hit(x,y){
+  if(!db||mode==='image'&&peek===null||space)return []
+  const canvas=el('map'),w=canvas.clientWidth,h=canvas.clientHeight
+  const p=[cam.x+(paneX(x,w)-w/2)/cam.z,cam.y-(y-h/2)/cam.z]
+  if(!inside(p,db.bounds))return []
+  const r=2/cam.z
+  const list=db.query([p[0]-r,p[1]-r,p[0]+r,p[1]+r])
+  const sides=peek!==null?[peek===0?'H':'U']:['swipe','pair'].includes(mode)?[(x<w*(mode==='pair'?.5:split))!==swap?'H':'U']:['U','H']
+  const exact=new Set(),near=new Set()
+  const ctx=canvas.getContext('2d')
+  ctx.save();ctx.resetTransform();ctx.lineWidth=4
+  const transform={screen:([a,b])=>[(a-p[0])*cam.z,(p[1]-b)*cam.z]}
+  for(const side of sides)for(const o of list){
+    const g=visible(o,side)
+    if(!g)continue
+    const path=pathOf(transform,g)
+    if(ctx.isPointInPath(path,0,0,'evenodd'))exact.add(o)
+    else if(ctx.isPointInStroke(path,0,0))near.add(o)
+  }
+  ctx.restore()
+  return [...(exact.size?exact:near)]
+}
+function localView(canvas,city,o,view,zoom=1,state=null,ev=[],temp=false,t=null){
+  if(!canvas||!o)return
+  let b=[...o.bounds]
+  if(state)for(const s of activeTrace.states)for(const poly of s.geometry)for(const ring of poly)for(const [x,y] of ring){
+    b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]
+  }
+  const f=frame(canvas,fit(b,canvas.clientWidth,canvas.clientHeight,1.48/zoom))
+  if(!f)return
+  background(f,city)
+  if(temp){outline(f,o.h,colors.H,2.2,0,[6,4],0,0,true);return}
+  if(view==='image')return
+  if(view==='diff'){
+    const parts=o.diff||[null,o.u,o.h]
+    if(!o.diff&&o.h&&o.u){
+      outline(f,o.h,colors.D,1,.52)
+      outline(f,o.u,colors.A,1,.52)
+      f.ctx.save();f.ctx.clip(pathOf(f,o.h),'evenodd');outline(f,o.u,'#d8e2e6',1,.8);f.ctx.restore()
+    }else parts.forEach((g,i)=>outline(f,g,['#d8e2e6',colors.A,colors.D][i],1.2,.6))
+    return
+  }
+  if(view!=='history'){
+    if(t!==null)outline(f,o.h,colors.M,2.8,.18,[],o.dx*t,o.dy*t,true)
+    else if(state)outline(f,state.geometry,'#57ecce',2.6,.17,[],0,0,true)
+    else outline(f,o.u,colors[kind(o)],2.7,.15,[],0,0,true)
+  }
+  if(view!=='updated')outline(f,state?activeTrace.states[0].geometry:o.h,colors.H,2,0,[6,4],view==='align'?o.dx:0,view==='align'?o.dy:0,true)
+  if(o.code==='M'&&view==='overlay'&&!state&&t===null)arrow(f,o)
+  for(const c of ev)outline(f,c.geometry,'#f09aff',2,0,[2,4],0,0,true)
+}
+function paint(){
+  if(!raf)raf=requestAnimationFrame(()=>{
+    raf=0
+    if(page==='map'&&db){
+      drawMain()
+      if(selected){
+        const step=activeTrace?.states[stepIndex]
+        const evidence=showEvidence&&activeTrace?(step||activeTrace.states[0]).refs.map(k=>activeTrace.candidates[k]):[]
+        localView(el('local'),db,selected,localMode,1,step,evidence,restoring,translation)
+        if(step&&el('stateStart')){
+          localView(el('stateStart'),db,selected,'history',1,step)
+          localView(el('stateEnd'),db,selected,'updated',1,step)
+        }
+      }
+    }else if(page==='compare')drawCompare()
+    else if(page==='cross')drawCross()
+  })
+}
+function clampCam(){
+  if(!db)return
+  const c=el('map'),[l,b,r,t]=db.bounds
+  const min=Math.min(c.clientWidth/(r-l),c.clientHeight/(t-b))
+  cam.z=clamp(cam.z,min*.98,65)
+  cam.x=clamp(cam.x,l,r);cam.y=clamp(cam.y,b,t)
+}
+function zoomAt(amount,x=el('map').clientWidth/2,y=el('map').clientHeight/2){
+  const z=cam.z
+  cam.z*=amount;clampCam()
+  cam.x+=(paneX(x,el('map').clientWidth)-el('map').clientWidth/2)*(1/z-1/cam.z)
+  cam.y-=(y-el('map').clientHeight/2)*(1/z-1/cam.z)
+  clampCam();paint();remember()
+}
+function fitMain(bounds,pad=1){
+  cam=fit(bounds,el('map').clientWidth,el('map').clientHeight,pad)
+  clampCam();paint();remember()
+}
+function setSplit(v){
+  split=clamp(v,0,1)
+  paint();remember()
+}
+function initMap(){
+  const map=el('map'),divider=el('divider')
+  let dragging=false,start, moved=false,pinch=false
+  const pointers=new Map()
+  const point=e=>{const b=map.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+  const world=([x,y])=>[cam.x+(paneX(x,map.clientWidth)-map.clientWidth/2)/cam.z,cam.y-(y-map.clientHeight/2)/cam.z]
+  const dist=([a,b])=>Math.hypot(a[0]-b[0],a[1]-b[1])
+  divider.onpointerdown=e=>{dragging=true;divider.setPointerCapture(e.pointerId);divider.focus();e.preventDefault()}
+  divider.onpointermove=e=>{if(dragging)setSplit(point(e)[0]/map.clientWidth)}
+  divider.onlostpointercapture=divider.onpointercancel=()=>{dragging=false}
+  divider.ondblclick=()=>setSplit(.5)
+  divider.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      e.preventDefault()
+      setSplit(e.key==='Home'?0:e.key==='End'?1:split+(e.key==='ArrowLeft'?-.01:.01))
+    }
+  }
+  map.onwheel=e=>{e.preventDefault();zoomAt(Math.exp(-clamp(e.deltaY,-200,200)*.002),...point(e))}
+  map.ondblclick=e=>{select(null);zoomAt(1.65,...point(e))}
+  function clearHover(){pairCursor=hover=null;el('tip').hidden=true;map.style.cursor=boxMode?'crosshair':'grab'}
+  map.onpointerdown=e=>{
+    if(e.button!==0||!db)return
+    clearHover();el('chooser').hidden=el('layers').hidden=true
+    map.setPointerCapture(e.pointerId)
+    const p=point(e)
+    if(!pointers.size){
+      pinch=moved=false;start=p
+    }else pinch=true
+    pointers.set(e.pointerId,p);map.style.cursor=boxMode?'crosshair':'grabbing'
+  }
+  map.onpointermove=e=>{
+    const p=point(e),[x,y]=p
+    if(!pointers.has(e.pointerId)){
+      if(e.pointerType==='touch'||boxMode)return
+      if(mode==='pair'){pairCursor=world(p);paint()}
+      const o=hit(x,y)[0]||null
+      if(hover!==o){hover=o;paint()}
+      const tip=el('tip')
+      tip.hidden=!o
+      map.style.cursor=o?'pointer':'grab'
+      if(o){
+        tip.textContent=nameOf(kind(o))+' · '+o.id
+        tip.style.left=clamp(x+12,2,map.clientWidth-tip.offsetWidth-4)+'px'
+        tip.style.top=Math.max(3,y-40)+'px'
+      }
+      return
+    }
+    const last=pointers.get(e.pointerId)
+    if(pointers.size>=2){
+      const old=dist([...pointers.values()])
+      pointers.set(e.pointerId,p)
+      const pts=[...pointers.values()]
+      if(old>0)zoomAt(dist(pts)/old,(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2)
+      return
+    }
+    if(!moved&&dist([p,start])<4)return
+    moved=true;pointers.set(e.pointerId,p)
+    if(boxMode){
+      const [a,b]=world(start),[u,v]=world(p)
+      box=[Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v)]
+    }else{
+      cam.x-=(x-last[0])/cam.z;cam.y+=(y-last[1])/cam.z;clampCam()
+    }
+    paint()
+  }
+  map.onpointerleave=()=>{clearHover();paint()}
+  map.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true;clearHover()}
+  map.onpointerup=e=>{
+    if(!pointers.delete(e.pointerId)||pointers.size)return
+    clearHover()
+    if(boxMode){
+      boxMode=false;scope=box?'box':'view';select(null);renderControls()
+    }else if(!pinch&&!moved){
+      const [x,y]=point(e),objects=hit(x,y)
+      if(objects.length<2)select(objects[0]||null)
+      else{
+        const list=el('chooser')
+        list.innerHTML=objects.map(o=>`<button data-pick="${o.id}">${nameOf(kind(o))} · ${o.id}</button>`).join('')
+        list.hidden=false;list.style.left=Math.max(0,Math.min(x,map.clientWidth-list.offsetWidth))+'px'
+        list.style.top=Math.max(0,Math.min(y,map.clientHeight-list.offsetHeight))+'px'
+      }
+    }
+    paint();remember()
+  }
+  el('leftTag').onclick=()=>setSplit(1)
+  el('rightTag').onclick=()=>setSplit(0)
+  new ResizeObserver(()=>{clampCam();paint()}).observe(map)
+}
+</script>
+<script>'use strict'
+let cities,db,cam,selected=null,hover=null,page='map',mode='swipe',split=.5,swap=false
+let historic=true,updated=true,filters=layers,showDeleted=false,space=false
+let raf=0,box=null,boxMode=false,scope='city',restoring=false,translation=null,localMode='overlay'
+let traceSeq=0,activeTrace=null,stepIndex=-1,showEvidence=false,timer,bookmark,toastTimer,letter='B',loadSeq=0
+let lineScale=1,onlyOne=false
+let english=false, folded=false, animation=0, pinned=null
+const alpha={H:1,U:1,fill:.12}
+const tr=(zh,en)=>english?en:zh
+const fmt=n=>n.toLocaleString('en-US')
+const pct=x=>(100*x).toFixed(2)+'%'
+const title=s=>s[0].toUpperCase()+s.slice(1)
+const names=()=>({auckland:tr('城市扩张','Urban expansion'),christchurch:tr('住宅区补绘','Map completion'),lahaina:tr('灾后更新','Post-disaster update')})
+const labels=()=>({A:tr('补绘建筑','Footprint addition'),M:tr('几何平移','Geometry correction'),D:tr('移除轮廓','Footprint removal'),R:tr('轮廓重建','Shape reconstruction'),U:tr('保留原状','Preservation'),C:tr('复杂关联','Grouped edit')})
+const guides=()=>({early:tr('提交早期状态','Earlier commit'),multi:tr('多步修订','Multi-step revision'),direct:tr('直接提交 M0','Direct commit'),revert:tr('回退至 M0','Reverted to M0'),replace:tr('轮廓重建','Reconstruction')})
+const icons={
+  map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  stats:'M3 3v18h18M8 16v-5M13 16V4M18 16V8',
+  compare:'M3 4h7v16H3zM14 4h7v16h-7z',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7h.01',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17h.01',
+  full:'M3 9V3h6 M15 3h6v6 M21 15v6h-6M9 21H3v-6',
+  pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M4 12h16M12 4v16',minus:'M4 12h16',
+  reset:'M3 11a9 9 0 1 1 2 7 M3 4v7h7',swap:'M3 8h18l-5-5M21 16H3l5 5',
+  swipe:'M12 2v20M7 8l-4 4 4 4M17 8l4 4-4 4',arrows:'M8 6l-6 6 6 6M16 6l6 6-6 6',
+  overlay:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  image:'M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M15 8h.5',
+  focus:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5M12 18v5M1 12h5M18 12h5M12 11v2',
+  region:'M3 8V4h4M11 4h3M18 4h3v4M21 12v1M21 17v3h-4M13 20h-2M7 20H3v-3M3 13v-1',
+  home:'M2 11l10-9 10 9M5 9v12h5v-7h4v7h5V9',
+  close:'M5 5l14 14M19 5L5 19',download:'M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6',
+  link:'M9 15l6-6M10 7l3-3a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 0 1-7-7l3-3',
+  play:'M6 3l14 9-14 9z',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+  building:'M5 21V3h11v18M16 9h4v12M2 21h20M9 7h3M9 11h3M9 15h3',
+  adjust:'M3 7h5M12 7h9M3 17h10M17 17h4M8 4h4v6H8zM13 14h4v6h-4z'
+}
+const icon=(name,size=17)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+const btn=(action,symbol,label,cls='',tip='')=>`<button data-act="${action}" class="${cls}" ${tip?'title="'+tip+'" aria-label="'+tip+'"':''}>${symbol?icon(symbol):''}${label}</button>`
+const tool=(a,i,t,cls='')=>btn(a,i,'',cls,t)
+const opts=(values,active)=>Object.entries(values).map(([k,s])=>`<option value="${k}" ${active===k?'selected':''}>${s}</option>`).join('')
+const badge=k=>`<span class="badge" style="--c:${inks[k]}">${nameOf(k)}</span>`
+const swatch=k=>`<i class="swatch ${k==='H'?'h':''}" style="--c:${k==='H'?colors.H:inks[k]}"></i>`
+const details=rows=>'<div class="detail">'+rows.map(([k,v])=>`<span>${k}</span><b>${v??'—'}</b>`).join('')+'</div>'
+function notify(text,timeout=0){
+  clearTimeout(toastTimer);el('status').textContent=text
+  if(timeout)toastTimer=setTimeout(()=>notify(''),timeout)
+}
+function failure(err){
+  console.error(err)
+  notify(tr('读取失败，请检查本地数据和服务。','Cannot load local data. ')+err.message)
+}
+function header(){
+  document.documentElement.lang=english?'en':'zh-CN'
+  const nav={map:tr('真实场景探索','Real-World Explorer'),cross:tr('跨城市对比','Cross-City Comparison'),stats:tr('编辑行为统计','Editing Statistics'),gallery:tr('典型案例','Case Gallery')}
+  el('nav').innerHTML=Object.entries(nav).map(([p,t])=>btn('nav-'+p,p==='cross'?'globe':p==='gallery'?'compare':p,t,(page===p||page==='compare'&&p==='gallery')?'active':'')).join('')
+  el('tools').innerHTML=btn('info','info','<span class="hideSmall">'+tr('数据说明','Data')+'</span>','',tr('数据说明','Data'))+
+    tool('help','help',tr('使用帮助','Help'))+btn('lang','globe',tr('EN','中文'))+tool('full','full',tr('全屏','Full screen'))
+}
+function tourOptions(){
+  const out={}
+  for(const c of Object.values(cities))for(const item of c.cases)out[item.letter]=item.letter+' · '+title(c.city)+' / '+nameOf(item.code)
+  if(!offline||db.city==="auckland")for(const [k,v] of Object.entries(guides()))if(db.guides[k])out[k]=v
+  return out
+}
+function renderControls(){
+  const {grid,...modes}=xModes()
+  const all=offline?tr('案例全景','Full crop'):tr('查看全区','Study area')
+  el('toolbar').innerHTML=`<div class="group">
+    <label class="picker">${icon('pin')}<select aria-label="City" id="city">${opts(Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)])),db.city)}</select></label>
+    <span id="scene">${names()[db.city]}</span>
+    ${btn('all','map',all,'outline')}</div>
+    <div class="segments" id="modes">${Object.entries(modes).map(([k,v])=>btn('mode-'+k,k,v,k===mode?'active':'')).join('')}</div>
+    <div class="group">${tool('prev','prev',tr('上一案例','Previous case'),'outline')}
+    <select aria-label="Guided Tour" id="tour">${opts(tourOptions(),letter)}</select>
+    ${tool('next','next',tr('下一案例','Next case'),'outline')}<i class="sep"></i>
+    ${tool('share','link',tr('保存当前视图','Bookmark'))}${tool('export','download',tr('导出','Export'))}</div>`
+  el('city').onchange=e=>go(cities[e.target.value].cases[0].letter)
+  el('tour').onchange=e=>go(e.target.value)
+  el('divider').innerHTML='<span>'+icon('arrows',24)+'</span>'
+  const left=`${swatch('H')} Historical OSM`,right=`<i class="swatch" style="--c:#35ddba"></i> MapEdit ${tr('更新地图','Updated')}`
+  el('leftTag').innerHTML=swap?right:left;el('rightTag').innerHTML=swap?left:right
+  for(const id of ['leftTag','rightTag'])el(id).title=tr('点击显示此侧全部轮廓','Click for this side only')
+  el('mapTools').innerHTML=`<div>${tool('in','plus',tr('放大','Zoom in'))}${tool('out','minus',tr('缩小','Zoom out'))}</div>
+    <div>${tool('home','home',tr('重置案例','Reset case'))}${tool('focus','focus',tr('定位建筑','Locate footprint'))}
+    ${tool('box','region',tr('框选统计','Box statistics'),boxMode?'active':'')}</div>
+    <div>${tool('layers','adjust',tr('图层设置','Layers'))}${['swipe','pair'].includes(mode)?tool('swap','swap',tr('交换左右','Swap sides')):''}
+    ${tool('clean','full',tr('简洁视图','Clean view'))}</div>`
+  const holdImage=document.createElement('button')
+  holdImage.className='hold';holdImage.title=tr('按住查看原图','Hold for imagery')
+  holdImage.innerHTML=icon('image')
+  holdImage.onpointerdown=e=>{e.preventDefault();holdImage.setPointerCapture(e.pointerId);peek=-1;space=true;paint()}
+  holdImage.oncontextmenu=e=>e.preventDefault()
+  holdImage.onpointerup=holdImage.onlostpointercapture=holdImage.onpointercancel=resetPeek
+  el('mapTools').lastElementChild.append(holdImage)
+  el('fold').innerHTML=icon(folded?'prev':'next')
+  el('fold').title=tr('切换详情','Toggle inspector')
+  el('panel').hidden=folded
+  el('credit').textContent=(offline?tr('精选裁片 · ','Crop · '):'')+'© OpenStreetMap contributors · '+db.credit
+  el('layers').innerHTML=`<h3>${tr('显示图层','Layers')}</h3>${[['historic',historic,'Historical OSM'],['updated',updated,'MapEdit'],['onlyOne',onlyOne,tr('仅选中建筑','Selection only')],['deleted',showDeleted,tr('标记删除位置','Mark removals')]].map(([k,on,label])=>`<label>${label}<input type="checkbox" data-toggle="${k}" ${on?'checked':''}></label>`).join('')}
+  <label>${tr('线宽','Width')}<input type="range" min=".4" max="2.4" step=".1" value="${lineScale}" data-toggle="width"></label>
+  ${[['H',tr('历史透明度','History opacity')],['U',tr('更新透明度','MapEdit opacity')],['fill',tr('填充','Fill')]].map(([k,t])=>`<label>${t}<input type="range" min="0" max="1" step=".05" value="${alpha[k]}" data-alpha="${k}"></label>`).join('')}`
+  el('layers').oninput=e=>{
+    const {toggle,alpha:k}=e.target.dataset
+    if(k)alpha[k]=Number(e.target.value)
+    else{
+      if(toggle==='onlyOne')onlyOne=e.target.checked
+      if(toggle==='width')lineScale=+e.target.value
+      if(toggle==='updated')updated=e.target.checked
+      if(toggle==='historic')historic=e.target.checked
+      if(toggle==='deleted')showDeleted=e.target.checked
+    }
+    legend();paint();remember()
+  }
+  legend()
+}
+function legend(){
+  el('legend').innerHTML='<div class="group">'+[...'H'+layers].map(k=>btn('filter-'+k,'',swatch(k)+nameOf(k),(k==='H'?historic:filters.includes(k))?'':'off')).join('')+
+    '</div><div class="group">'+btn('changes','',tr('仅看编辑','Changes only'),filters===full?'active':'')+
+    btn('deleted','',tr('删除位置','Deleted markers'),showDeleted?'active':'')+
+    btn('reset','reset',tr('重置筛选','Reset'))+'</div>'
+}
+function stack(n,city){
+  return `<div class="stack">${[...full].map(k=>n[k]?`<button data-only="${k}" data-city="${city}" title="${nameOf(k)} · ${n[k]}" style="width:${100*n[k]/n.E}%;background:${inks[k]}"></button>`:'').join('')}</div>
+    <div class="counts">${[...full].map(k=>`<button data-only="${k}" data-city="${city}"><span style="color:${inks[k]}">${nameOf(k)}</span><span>${fmt(n[k])}<small>${n.E?pct(n[k]/n.E):'—'}</small></span></button>`).join('')}</div>`
+}
+function scoped(bounds){
+  if(scope==='city')return db.counts
+  const b=scope==='box'?box:bounds
+  const counts={A:0,M:0,R:0,D:0,U:0,C0:0,C1:0,N0:0,N1:0,E:0}
+  for(const o of db.query(b))if(inside(o.owner,b)&&(!offline||inside(o.owner,db.bounds))){
+    counts[o.code]++;counts.N0+=+!!o.h;counts.N1+=+!!o.u
+    if(full.includes(o.code))counts.E++
+  }
+  return counts
+}
+function viewBounds(){
+  const w=el('map').clientWidth/((mode==='pair'?4:2)*cam.z),h=el('map').clientHeight/(2*cam.z)
+  return [cam.x-w,cam.y-h,cam.x+w,cam.y+h]
+}
+function updateCounts(bounds){
+  if(!el('counts'))return
+  const n=scoped(bounds),key=JSON.stringify(n)
+  if(el('counts').dataset.key===key)return
+  el('counts').dataset.key=key
+  el('counts').innerHTML=`<small>${tr('净编辑','Net edits')}</small><h1>${fmt(n.E)}</h1>${stack(n,db.city)}`+
+    details([['Historical OSM → MapEdit',fmt(n.N0)+' → '+fmt(n.N1)],[nameOf('U'),fmt(n.U)],[tr('复杂组输入 / 输出','Group inputs / outputs'),n.C0+' / '+n.C1],
+      [tr('几何修订中 MOVE 占比','MOVE share of revisions'),n.M+n.R?pct(n.M/(n.M+n.R)):'—']])
+}
+function overview(){
+  el('panel').innerHTML=`<section><div class="cap">${icon('map')} ${tr('研究区域','Study area')}</div>
+    <h1 class="mt">${title(db.city)}</h1><p>${names()[db.city]} · EPSG:${db.crs}</p>
+    ${details([[tr('研究区 / 有效面积','AOI / valid'),db.nominal+' / '+db.area.toFixed(4)+' km²'],['OSM','2023-01-01'],[tr('航片日期','Imagery'),db.date]])}
+    <small>${db.credit}</small></section>
+    <section><div class="line"><h3>${tr('编辑统计','Edit counts')}</h3>
+    <select id="scope">${opts({city:tr('全研究区','Entire AOI'),view:tr('当前视口','Viewport'),...(box?{box:tr('框选区域','Selection')}:{})},scope)}</select></div>
+    <div id="counts"></div><small>${tr('按归属点统计，不随类型筛选变化。','Ownership points, independent of filters.')}</small>
+    ${box?btn('clearBox','close',tr('清除框选','Clear box')):''}</section>
+    <section><h3>${tr('案例导览','Guided tour')}</h3>
+    <p>${tr('点选建筑查看真实操作，按住空格暂时隐藏轮廓。','Select a building to inspect it. Hold Space for imagery.')}</p>
+    <div class="row mt">${db.cases.map(c=>btn('tour-'+c.letter,'',c.letter+' · '+nameOf(c.code),'outline')).join('')}
+    ${offline?'':btn('tour-early','clock',guides().early,'outline')}</div></section>`
+  el('scope').onchange=e=>{scope=e.target.value;paint();remember()}
+  paint()
+}
+function metrics(o){
+  const area=v=>v.toFixed(2)+' m²'
+  const rows=[]
+  if(o.h)rows.push([tr('历史面积','Historical area'),area(o.before.area)])
+  if(o.u)rows.push([tr('更新面积','Updated area'),area(o.after.area)])
+  if(o.distance!==undefined)rows.push([tr('质心位移','Centroid shift'),o.distance.toFixed(2)+' m'])
+  if(o.code==='M')rows.push([tr('方位角 · 正北顺时针','Bearing from north'),((Math.atan2(o.dx,o.dy)*180/Math.PI+360)%360).toFixed(1)+'°'])
+  if(o.code==='R')rows.push([tr('面积变化','Area change'),area(o.after.area-o.before.area)],[tr('对称差面积','Sym. difference'),area(o.changed)])
+  if(o.code==='U'||o.code==='R')rows.push([tr('历史 / 终态顶点','Vertices'),o.before.vertices+' / '+o.after.vertices])
+  return '<div class="metric">'+rows.map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')+'</div>'
+}
+function description(o){
+  return ({
+    A:tr('地图新增轮廓，可能来自历史漏绘。','Added footprint. The historical map may have omitted it.'),
+    D:tr('移除历史轮廓，不能据此认定建筑损毁。','A removed footprint does not establish physical damage.'),
+    U:o.reason==='direct keep'?tr('直接提交原状。','Direct commit.'):o.reason==='restored'?tr('尝试编辑后提交原状。','Committed original after an attempt.'):tr('未关联到归属操作。','No owned action recorded.'),
+    M:tr('箭头连接历史与更新质心。对齐仅改变局部视图。','The arrow links both centroids. Alignment affects the preview only.'),
+    R:tr('差分视图中，绿色为增加，红色为移除，灰色为共有。','Difference shows added green, removed red and shared gray.'),
+    C:tr('复杂关联分组展示，不计入四类净编辑。','Grouped association excluded from net edits.')
+  })[kind(o)]
+}
+function inspector(){
+  if(!selected){overview();return}
+  const o=selected,k=kind(o)
+  el('panel').innerHTML=`<section>
+    <div class="line"><span class="cap">${icon('building')} ${tr('建筑详情','Building Inspector')}</span>
+    <div class="group">${tool('priorObject','prev',tr('上一栋','Previous building'))}${tool('nextObject','next',tr('下一栋','Next building'))}${tool('focus','focus',tr('定位','Locate'))}${tool('deselect','close',tr('取消选择','Deselect'))}</div></div>
+    <div class="row mt">${badge(k)}<h2>${labels()[k]}</h2></div>
+    <div class="line mt"><span class="id">${o.id}</span><small>${title(db.city)}</small></div>
+    <div id="localModes" class="segments"></div><canvas id="local"></canvas><small id="localCaption"></small>
+    ${o.group?'':btn('restore','reset',tr('按住还原这一栋','Hold to restore'),'primary wide mt',tr('仅局部模拟','Preview only'))}
+    ${k==='M'?'<div class="bar mt">'+btn('move','play',tr('演示平移','Translation'),'outline')+btn('align','overlay',tr('对齐形状','Align shapes'),'outline')+'</div>':''}
+    </section><section><h3>${tr('几何变化','Geometry')}</h3>${metrics(o)}
+    <p>${description(o)}</p></section><section id="trace"></section>
+    <section><div class="bar">${btn('near','next',tr('邻近不同操作','Nearby change'),'outline')+btn('pin','compare',tr('加入对照','Pin'),'outline')}</div>
+    ${o.group?`<div class="row mt">${o.members.map(id=>`<button data-pick="${id}" class="outline">${id}</button>`).join('')}</div>`:''}
+    <details class="mt"><summary>${tr('对象与来源','Object and provenance')}</summary>
+    ${details([['OSM',o.osm],['Historical',o.old],['Updated',o.final],['CID',o.cid],['Tile',o.tile],['COMMIT',o.state],['Chain',o.chain],['Group',o.group],
+        ['Grid',o.grid],['EPSG',db.crs],['∆E / ∆N',o.dx===undefined?'—':o.dx.toFixed(3)+' / '+o.dy.toFixed(3)+' m'],['OSM',db.snapshot],['Image',db.date],['Run','20261223_1646']])}</details></section>`
+  localButtons();tracePanel()
+  const hold=document.querySelector('[data-act=restore]')
+  if(hold){
+    hold.style.touchAction='none'
+    hold.onpointerdown=e=>{e.preventDefault();hold.setPointerCapture(e.pointerId);restoring=true;paint()}
+    hold.onlostpointercapture=hold.onpointerup=hold.onpointercancel=release
+    hold.onkeydown=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();restoring=true;paint()}}
+    hold.onkeyup=hold.onblur=release
+    hold.oncontextmenu=e=>e.preventDefault()
+  }
+}
+function localButtons(){
+  const options={image:tr('影像','Photo'),history:tr('历史','Old'),updated:tr('更新','New'),overlay:tr('叠加','Both'),diff:tr('差分','Diff')}
+  el('localModes').innerHTML=Object.entries(options).map(([k,v])=>btn('local-'+k,'',v,localMode===k&&stepIndex<0?'active':'')).join('')
+  el('localCaption').textContent=stepIndex>=0?tr('黄虚线为任务 M0，青色为状态 ','Yellow M0 · teal state ')+activeTrace.states[stepIndex].id:
+    localMode==='align'?tr('已消除质心平移，仅用于形状比较','Translation-normalized view'):
+    translation!==null?tr('真实位移插值演示','Translation illustration'):
+    localMode==='diff'?tr('绿 增加 · 红 移除 · 灰 共有','Green added · red removed · gray shared'):''
+}
+function tracePanel(){
+  const box=el('trace'),o=selected
+  if(!box||!o)return
+  const cap=`<div class="line"><h3>${icon('clock')} ${tr('编辑轨迹','Editing trajectory')}</h3><strong>${o.state?'COMMIT '+o.state:''}</strong></div>`
+  if(!o.cid){box.innerHTML=cap+'<p>'+tr('无关联 CID，仅展示前后地图。','No linked CID.')+'</p>';return}
+  if(!activeTrace){box.innerHTML=cap+'<small>'+tr('正在读取快照…','Loading snapshots…')+'</small>';return}
+  const {states,tools,selected:commit,candidates}=activeTrace
+  const step=states[stepIndex], ev=step||states[0]
+  const tabs=o.cid.split('|').map((cid,i)=>btn('cid-'+i,'',cid,cid===activeTrace.cid?'active':'')).join('')
+  box.innerHTML=cap+(o.cid.includes('|')?'<div class="row mt">'+tabs+'</div>':'')+
+    `<div class="row mt">${states.map((s,i)=>btn('state-'+i,'',s.id+(s.id===commit?' ✓':''),'outline state '+(s.id===commit?'commit ':'')+(step===s?'selected':''))).join('')}
+    ${btn('final','',tr('终态地图','Final map'),'outline state '+(!step?'active':''))}
+    ${states.length>1?tool('play',timer?'close':'play',timer?tr('暂停','Pause'):tr('播放','Play')):''}</div>
+    <div class="row mt">${tool('backStep','prev',tr('上一步','Previous state'))}${tool('nextStep','next',tr('下一步','Next state'))}
+    ${btn('commit','',tr('回到提交','Selected')+' '+commit,'outline')}${states.length>1?tool('replay','reset',tr('重放','Replay')):''}</div>
+    ${step?`<div class="statePair"><div>M0<canvas id="stateStart"></canvas></div><div>${step.id}${step.id===commit?' ✓':''}<canvas id="stateEnd"></canvas></div></div>`:''}
+    <p>${step?step.id+' · '+(step.action||'Inspect')+' · '+step.mode:states.map(s=>s.action||'Inspect').join(' → ')+' → COMMIT '+commit}</p>
+    ${commit!==states.at(-1).id?'<small>'+tr('最后保存 ','Last saved ')+states.at(-1).id+tr('，已选用早期状态。',' · earlier state selected.')+'</small>':''}
+    ${ev.refs.length?`<label class="row mt"><input type="checkbox" id="evidence" ${showEvidence?'checked':''}>${tr('候选证据','Candidate evidence')} · ${ev.id} <span style="color:#a23e94">┄</span></label>`:''}
+    <details class="mt"><summary>${tr('工具与空间证据','Tools and evidence')}</summary>
+    ${details([['CID',activeTrace.cid],['Targets',ev.targets.join(', ')||'—'],...tools.map(t=>['#'+t[0]+' '+t[1],t[2]]),
+      ...ev.refs.map(k=>[candidates[k].id,(candidates[k].branch||'—')+' · '+(candidates[k].score?.toFixed(3)??'—')])])}</details>`
+  if(el('evidence'))el('evidence').onchange=e=>{showEvidence=e.target.checked;paint();remember()}
+}
+async function getTrace(o,idx=0,step=-1){
+  const seq=++traceSeq
+  if(!o?.cid)return
+  const tile=o.tile.split('|')[idx],cid=o.cid.split('|')[idx],current=db
+  const row=(await data(db.city+'/traces/'+tile+'.json'))[cid]
+  if(seq!==traceSeq||o!==selected||db!==current)return
+  activeTrace={...row,cid,idx}
+  stepIndex=row.states[step]?step:-1
+  tracePanel();localButtons();paint()
+}
+function stop(){
+  clearInterval(timer);timer=null;animation++;translation=null
+}
+function release(){
+  restoring=false;space=false;paint()
+}
+function select(o,idx=0,step=-1){
+  stop();release()
+  if(!o)onlyOne=false
+  stepIndex=-1;localMode='overlay';selected=o;hover=null;showEvidence=false;activeTrace=null
+  el('chooser').hidden=el('tip').hidden=true
+  if(folded){folded=false;renderControls()}
+  inspector();el('panel').scrollTop=0
+  getTrace(o,idx,step).catch(failure)
+  paint();remember()
+}
+function resetFilters(){
+  historic=updated=true;showDeleted=false;filters=layers
+  lineScale=1;onlyOne=false
+  Object.assign(alpha,{H:1,U:1,fill:.12})
+}
+async function go(key,restore=null){
+  const seq=++loadSeq
+  const city=offline&&Object.hasOwn(guides(),key)?'auckland':Object.keys(cities).find(k=>cities[k].cases.some(c=>c.letter===key))||(Object.hasOwn(cities,restore?.get('city'))?restore.get('city'):db?.city)||'auckland'
+  stop();clearTimeout(bookmark)
+  notify(tr('读取地图…','Loading map…'))
+  const next=await loadCity(city,key)
+  if(seq!==loadSeq)return
+  db=next;letter=key;scope='city';box=null;boxMode=false
+  const tour=db.cases.find(c=>c.letter===key)
+  const o=db.byId.get(tour?.id||db.guides[key])
+  resetFilters()
+  showDeleted=o?.code==='D'
+  let target=o
+  if(restore){
+    target=db.byId.get(restore.get('id'))||null
+    lineScale=clamp(+restore.get('line')||1,.4,2.4)
+    onlyOne=restore.get('only')==='1'
+    const region=restore.get('box')?.split(',').map(Number)
+    if(region?.length===4&&region.every(Number.isFinite)&&inside([region[0],region[1]],db.bounds)&&region[2]<=db.bounds[2]&&region[3]<=db.bounds[3])box=region
+    if(restore.get('scope')==='view'||box&&restore.get('scope')==='box')scope=restore.get('scope')
+    mode=['swipe','overlay','image','pair','diff'].includes(restore.get('mode'))?restore.get('mode'):'swipe'
+    split=clamp(+restore.get('s')||0,0,1);swap=restore.get('swap')==='1'
+    historic=restore.get('h')!=='0';updated=restore.get('u')!=='0'
+    filters=[...layers].filter(k=>restore.get('f')?.includes(k)).join('')
+    showDeleted=restore.get('d')==='1'
+    for(const k of Object.keys(alpha))if(restore.has(k))alpha[k]=clamp(+restore.get(k),0,1)
+  }
+  renderControls()
+  select(target,Number(restore?.get('cid')||0),Number(restore?.get('step')??-1))
+  if(restore){
+    const [x,y,z]=(restore.get('cam')||'').split(',').map(Number)
+    if([x,y,z].every(Number.isFinite)&&z>0)cam={x,y,z}
+    if(target){
+      if(['align','image','history','updated','overlay','diff'].includes(restore.get('local')))localMode=restore.get('local')
+      showEvidence=restore.get('ev')==='1';localButtons()
+    }
+  }
+  if(!restore||!cam){
+    fitMain(tour?.bbox||o.bounds,tour?1.5:3.3)
+    // Preserve the paper window as context. Keep the selected addition visible on the updated side.
+    if(tour&&key==='B'){cam.x-=22;cam.y-=9}
+    if(tour&&o.code==='A')cam.x=Math.min(cam.x,o.owner[0]-.14*el('map').clientWidth/cam.z)
+  }
+  clampCam();notify('');paint()
+}
+function bookmarkUrl(){
+  const q=new URLSearchParams({case:letter,city:db.city,id:selected?.id||'',cam:[cam.x,cam.y,cam.z].join(','),mode,s:split,swap:+swap,
+    h:+historic,u:+updated,f:filters,d:+showDeleted,line:lineScale,only:+onlyOne,scope,box:box?.join(',')||'',...alpha,local:localMode,step:stepIndex,cid:activeTrace?.idx||0,ev:+showEvidence,en:+english})
+  return location.href.split('#')[0]+'#'+q
+}
+function remember(){
+  clearTimeout(bookmark)
+  bookmark=setTimeout(()=>{if(page==='cross'&&xc.index)history.replaceState(null,'',xUrl());else if(cam&&db&&page==='map')history.replaceState(null,'',bookmarkUrl())},350)
+}
+function modal(title,content){
+  const d=el('dialog')
+  d.innerHTML=`<div class="line"><h2>${title}</h2>${tool('close','close',tr('关闭','Close'))}</div>${content}`
+  if(!d.open)d.showModal()
+}
+function download(name,content,type='text/plain'){
+  const a=document.createElement('a')
+  const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}))
+  a.download=name;a.href=url;a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10000)
+}
+function csv(name,rows){
+  download(name+'.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv')
+}
+async function exportData(which){
+  if(which==='csv'){
+    const n=scoped(viewBounds())
+    csv('MapEdit-'+db.city,[['city','scope','bounds','EPSG',...Object.keys(n)],[db.city,scope,
+      (scope==='box'?box:scope==='view'?viewBounds():cities[db.city].bounds).join(' '),db.crs,...Object.values(n)]])
+  }else if(['png','history','map','diff'].includes(which)){
+    const original={mode,historic,updated,showDeleted,filters,onlyOne,peek}
+    const apply=()=>{
+      if(which==='png')return
+      mode=which==='diff'?'diff':'overlay'
+      peek=which==='history'?0:which==='map'?5:null
+      historic=updated=true;showDeleted=onlyOne=false;filters=layers
+    }
+    const restore=()=>{
+      ;({mode,historic,updated,showDeleted,filters,onlyOne,peek}=original)
+      drawMain()
+    }
+    const ratio=Math.min(3,5400/el('map').clientWidth,3900/el('map').clientHeight)
+    apply()
+    try{
+      drawMain(ratio)
+      if(el('notice').textContent){
+        const loading=[...photos.values()].filter(img=>!img.complete)
+        restore()
+        if(loading.length){
+          await Promise.all(loading.map(img=>img.decode()))
+          if(page!=='map')return
+        }
+        apply();drawMain(ratio)
+        if(el('notice').textContent){notify(tr('请等待影像就绪。','Wait for imagery.'),2000);return}
+      }
+      const output=document.createElement('canvas'),source=el('map')
+      output.width=source.width;output.height=source.height
+      const c=output.getContext('2d'),w=source.clientWidth,h=source.clientHeight
+      c.drawImage(source,0,0)
+      c.scale(output.width/w,output.height/h)
+      if(mode==='swipe'){c.fillStyle='white';c.fillRect(w*split-1,0,2,h)}
+      c.fillStyle='#102638dc';c.fillRect(0,h-52,w,52)
+      c.fillStyle='white';c.font='12px sans-serif'
+      const scale=el('scale')
+      c.fillText(scale.textContent,12,h-29);c.fillRect(12,h-23,parseFloat(scale.querySelector('i').style.width),2)
+      c.fillText(el('credit').textContent,12,h-6,w-24)
+      let x=135
+      if(mode==='diff')c.fillText(el('osmKey').textContent,x,h-30,w-x-10)
+      else if(which!=='png')c.fillText(which==='history'?'Historical OSM':'MapEdit',x,h-30)
+      else if(mode!=='image')for(const k of (historic?'H':'')+(updated?filters:'')){
+        c.fillStyle=colors[k];c.fillText(nameOf(k),x,h-30);x+=c.measureText(nameOf(k)).width+12
+      }
+      const name='MapEdit-'+db.city+'-'+which+'.png'
+      output.toBlob(blob=>download(name,blob))
+    }finally{restore()}
+  }else if(selected){
+    const o=selected
+    const record={city:db.city,run:'20261223_1646',crs:db.crs,snapshot:db.snapshot,image:db.date,credit:el('credit').textContent,...o}
+    if(which==='geo'){
+      const features=['h','u'].filter(k=>o[k]).map(k=>({type:'Feature',properties:{id:k==='h'?o.old:o.final,
+        logical_id:o.id,side:k==='h'?'historical':'updated',code:o.code,group:o.group,city:db.city,credit:record.credit},
+        geometry:{type:'MultiPolygon',coordinates:o[k]}}))
+      download(o.id+'.geojson',JSON.stringify({type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:'+db.crs}},features}),'application/geo+json')
+    }else download(o.id+'.json',JSON.stringify({...record,currentCID:activeTrace}),'application/json')
+  }
+  el('dialog').close()
+}
+function togglePanel(){
+  if(document.body.classList.contains('clean'))document.body.classList.remove('clean')
+  else folded=!folded
+  renderControls();paint()
+}
+function stepTo(i){
+  stepIndex=i;localMode='overlay'
+  localButtons();tracePanel();paint();remember()
+}
+async function action(a){
+  const [task,k]=a.split('-')
+  switch(task){
+    case 'nav':return navigate(k)
+    case 'lang':
+      english=!english;header();renderControls();inspector();paint();remember()
+      if(page!=='map')await navigate(page)
+      break
+    case 'info':
+      modal('MapEdit · V4',`<p>Interactive Map Editing &amp; Visual Comparison Explorer</p><p>${tr('冻结运行 20261223_1646，论文第五版沿用第四版案例。历史快照为 2023-01-01 UTC。按原始投影叠加，深色遮罩为排除区域。','Run 20261223_1646 · Layout v5 uses v4 windows. OSM snapshot 2023-01-01 UTC. Native projections. Shaded areas excluded.')}</p>
+        <p>© OpenStreetMap contributors · ODbL 1.0<br>${Object.values(cities).map(s=>title(s.city)+' · '+s.date+'<br>'+s.credit).join('<br>')}</p>
+        <p>${tr('影像经过裁切、重采样、压缩和矢量叠加。OSM 三城无独立真值，新增可能来自漏绘，移除不代表真实损毁。','Imagery cropped, resampled, compressed and overlaid. No independent reference for these OSM scenes. Additions may be omissions. Removal does not establish damage.')}</p>
+        <p>MC-BU · test_crosscity · P8-A4 · MapEdit-EditRequiredRegions-v1</p><p><a href="./ATTRIBUTION.txt" target="_blank" rel="noopener">数据来源与署名 / Data credits</a></p>`);break
+    case 'help':
+      modal(tr('使用帮助','Controls'),'<p>'+tr('按住 H / M / G 查看历史、更新或跨城 GT。S 交换，R 重置，F 全屏。','Hold H / M / G for history, MapEdit or cross-city GT. S swaps, R resets, F opens full screen.')+'</p>'+'<p>'+tr('拖动分隔线，双击居中。聚焦分隔线后可用方向键微调。点击左右地图标签查看完整一侧。滚轮或双指缩放，拖动平移，按住空格查看原图。','Drag the divider or use arrow keys. Double-click to center it. Click side labels for a single map. Scroll or pinch to zoom. Hold Space for imagery.')+'</p><p>'+tr('点选建筑后按住还原，仅暂时改变选中对象。M0、M1 等为任务快照，✓ 标出提交状态，终态地图为拼接结果。按 Esc 取消选择或退出简洁视图。','Select a footprint and hold Restore for a temporary local preview. M0, M1 etc. are saved task states. ✓ marks COMMIT. Final map uses assembled geometry. Escape clears selection or exits clean view.')+'</p><p>'+tr('工具栏可横向滑动。手机点右侧箭头可收起面板。','Scroll toolbars sideways. The arrow collapses the panel.')+'</p>');break
+    case 'close':el('dialog').close();break
+    case 'full':return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+    case 'share':
+      modal(tr('保存视图','Bookmark view'),'<p>'+tr('复制此地址，在同一份网页中恢复当前案例。','Copy this URL for the same installation.')+'</p><input id="url" readonly class="mt">')
+      el('url').value=bookmarkUrl();el('url').select();break
+    case 'export':
+      modal(tr('导出当前视图','Export view'),'<div class="row mt">'+btn('save-png','image','PNG','outline')+btn('save-history','download','OSM PNG','outline')+
+        btn('save-map','download','MapEdit PNG','outline')+btn('save-diff','download',tr('差异','Difference')+' PNG','outline')+btn('save-csv','stats',scope+' CSV','outline')+
+        (selected?btn('save-geo','building','GeoJSON · EPSG:'+db.crs,'outline')+btn('save-record','download','JSON','outline'):'')+'</div><p>'+el('credit').textContent+'</p>')
+      break
+    case 'save':return exportData(k)
+    case 'mode':mode=k;boxMode=false;el('chooser').hidden=el('tip').hidden=true;renderControls();break
+    case 'swap':swap=!swap;renderControls();break
+    case 'in':zoomAt(1.4);break
+    case 'out':zoomAt(1/1.4);break
+    case 'focus':if(selected)fitMain(selected.bounds,2.8);else notify(tr('请先点选建筑','Select a building'),1500);break
+    case 'all':select(null);scope='city';box=null;overview();fitMain(db.bounds,1.01);break
+    case 'home':split=.5;swap=false;mode='swipe';return go(letter)
+    case 'prev':case 'next':{
+      const keys=Object.keys(tourOptions())
+      return go(keys[(keys.indexOf(letter)+(task==='next'?1:-1)+keys.length)%keys.length])
+    }
+    case 'tour':return go(k)
+    case 'box':if(mode==='pair')mode='overlay';boxMode=!boxMode;box=null;scope='view';select(null);renderControls();break
+    case 'clearBox':box=null;scope='city';overview();break
+    case 'layers':el('layers').hidden=!el('layers').hidden;break
+    case 'fold':togglePanel();break
+    case 'clean':document.body.classList.toggle('clean');break
+    case 'filter':
+      el('chooser').hidden=true
+      if(k==='H')historic=!historic
+      else{
+        filters=filters===layers?k:filters===k?layers:filters.includes(k)?filters.replace(k,''):filters+k
+        if(k==='D'&&filters.includes('D'))showDeleted=true
+      }
+      renderControls();break
+    case 'deleted':showDeleted=!showDeleted;renderControls();break
+    case 'reset':resetFilters();renderControls();break
+    case 'changes':filters=filters===full?layers:full;renderControls();break
+    case 'deselect':select(null);folded=true;renderControls();break
+    case 'local':case 'align':
+      stop();stepTo(-1);localMode=task==='align'?'align':k;localButtons();break
+    case 'move':{
+      stop();stepTo(-1);translation=0;localButtons()
+      const start=performance.now(),id=animation
+      const tick=now=>{
+        if(id!==animation)return
+        translation=clamp((now-start)/1150,0,1)
+        if(translation<1)requestAnimationFrame(tick)
+        else{translation=null;localButtons()}
+        paint()
+      }
+      requestAnimationFrame(tick);break
+    }
+    case 'cid':stop();await getTrace(selected,+k);break
+    case 'state':case 'final':stop();stepTo(task==='state'?+k:-1);break
+    case 'backStep':case 'nextStep':case 'commit':{
+      stop()
+      const i=task==='commit'?activeTrace.states.findIndex(v=>v.id===activeTrace.selected):
+        clamp(stepIndex+(task==='nextStep'?1:-1),0,activeTrace.states.length-1)
+      stepTo(i);break
+    }
+    case 'replay':stop();stepIndex=-1;return action('play')
+    case 'play':
+      if(timer){stop();tracePanel();break}
+      stop()
+      timer=setInterval(()=>{
+        if(stepIndex+1>=activeTrace.states.length){stop();stepTo(activeTrace.states.findIndex(s=>s.id===activeTrace.selected))}
+        else stepTo(stepIndex+1)
+      },1200)
+      stepTo(stepIndex>=0&&stepIndex<activeTrace.states.length-1?stepIndex:0);break
+    case 'priorObject':case 'nextObject':{
+      const list=db.query(viewBounds()).filter(o=>inside(o.owner,viewBounds())&&(visible(o,'H')||visible(o,'U')))
+      if(list.length)select(list[(list.indexOf(selected)+(task==='nextObject'?1:-1)+list.length)%list.length])
+      break
+    }
+    case 'near':{
+      const distance=o=>Math.hypot(o.owner[0]-selected.owner[0],o.owner[1]-selected.owner[1])
+      const list=db.query(viewBounds()).filter(o=>kind(o)!==kind(selected)&&!o.group&&filters.includes(kind(o))&&inside(o.owner,viewBounds()))
+      const other=list.sort((a,b)=>distance(a)-distance(b))[0]
+      if(other)select(other)
+      else notify(tr('视口内没有其他可选类型','No other type in view'),1600)
+      break
+    }
+    case 'pin':
+      if(pinned&&pinned.o!==selected){
+        pair=[pinned,{db,o:selected}];pinned=null;return navigate('compare')
+      }
+      pinned={db,o:selected};notify(tr('已固定。选择另一栋再次加入对照。','Pinned. Pin a second footprint to compare.'),2800);break
+    default:return pageAction(task,k)
+  }
+  paint();remember()
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  const d=b.dataset
+  if(d.x){xAction(d.x).catch(failure);return}
+  if(d.act)action(d.act).catch(failure)
+  if(d.pick)select(db.byId.get(d.pick))
+  if(d.case)go(d.case).catch(failure)
+  if(d.only)filterCity(d.city,d.only).catch(failure)
+})
+window.addEventListener('blur',release)
+window.addEventListener('resize',paint)
+window.addEventListener('unhandledrejection',e=>failure(e.reason))
+async function init(){
+  cities=await data('cities.json')
+  const q=new URLSearchParams(location.hash.slice(1))
+  english=q.get('en')==='1'
+  header();initMap()
+  const key=q.get('case')
+  const ok=key&&([...('ABCDEF')].includes(key)||Object.hasOwn(guides(),key))
+  await go(ok?key:'B',ok&&q.has('cam')?q:null)
+  if(q.get('page')==='cross')await navigate('cross',q)
+  else if(['stats','gallery'].includes(q.get('page')))await navigate(q.get('page'))
+}
+
+</script>
+<script>'use strict'
+// Projected metres shared by the main canvas, linked panes and detail crops.
+const methods=['Historical Map','HiSup','ACPV-Net','BCE-Net','CMPANet','MapEdit','GT']
+const ink=['#ffda55','#cca7ff','#9785ff','#ffa24d','#54a3ff','#29e2bd','#fff']
+const regions={austin:'Austin',santa_clarita:'Santa Clarita',holly_springs:'Holly Springs'}
+const sourceLabel={austin:'City of Austin',santa_clarita:'LARIAC',holly_springs:'NC OneMap'}
+const unit=307.2, blank=-1
+const xModes=()=>({swipe:tr('卷帘','Swipe'),overlay:tr('叠加','Overlay'),pair:tr('并排','Side by side'),
+  diff:tr('差异','Difference'),image:tr('影像','Imagery'),grid:tr('八宫格','Expand all')})
+const namesX=i=>i===blank?tr('原始影像','Imagery'):i===6?'Ground Truth':methods[i]
+const xc={city:'austin',left:3,right:5,lock:true,mode:'swipe',split:.5,gt:false,selectedGT:false,
+  lens:false,fixed:null,radius:96,colored:false,fill:.1,opacity:[1,1],enabled:[true,true],gtAlpha:.95,
+  width:2,gtWidth:1.8,inspect:null,err:'off',extras:false,flags:[true,true,true],solo:null,cursor:null,
+  cam:null,index:null,focusOnly:false,choice:0,box:null,selecting:false}
+const packets=new Map(),bitmaps=new Map()
+let peek=null,xGeneration=0,pendingTiles=0,regionCases=[],xLoadError=null
+const xButton=(key,sym,text,cls='',tip='')=>btn(key,sym,text,cls,tip).replace('data-act','data-x')
+const xTool=(key,sym,tip,on=false)=>xButton(key,sym,'',on?'active':'',tip)
+function resetPeek(){
+  peek=null;space=false;xc.cursor=null;paint()
+}
+function xKey(t){return 'cross/'+xc.city+'/'+t.name}
+function createIndex(index){
+  const spatial=new Map(),byId=new Map(),b=[Infinity,Infinity,-Infinity,-Infinity]
+  for(const [name,col,row] of index.tiles){
+    const tile={name,col,row,x:col*unit,y:(row+1)*unit,span:1}
+    spatial.set(col+','+row,tile);byId.set(name,tile)
+    b[0]=Math.min(b[0],col*unit);b[1]=Math.min(b[1],row*unit)
+    b[2]=Math.max(b[2],(col+1)*unit);b[3]=Math.max(b[3],(row+1)*unit)
+  }
+  const coarse={}
+  for(const span of [4,16,64]){
+    const groups=new Map()
+    for(const t of byId.values()){
+      const col=Math.floor(t.col/span),row=Math.floor(t.row/span)
+      groups.set(col+','+row,{col,row,x:col*unit*span,y:(row+1)*unit*span,span,name:span+'-'+col+'-'+row})
+    }
+    coarse[span]=groups
+  }
+  return {...index,bounds:b,spatial,byId,coarse}
+}
+function xTiles(f){
+  let span=1
+  // Use coarser, geographically aligned JPEGs at regional scales.
+  if(offline)return [...xc.index.byId.values()].filter(t=>intersects(f.bounds,[t.x,t.y-unit,t.x+unit,t.y]))
+  while(span<64&&(f.w/(f.z*unit*span)+1)*(f.h/(f.z*unit*span)+1)>27)span*=4
+  const items=[],step=span*unit,spatial=span===1?xc.index.spatial:xc.index.coarse[span]
+  const [l,b,r,t]=f.bounds
+  for(let i=Math.floor(l/step);i<=Math.floor(r/step);i++){
+    for(let j=Math.floor(b/step);j<=Math.floor(t/step);j++){
+      const tile=spatial.get(i+','+j)
+      if(tile)items.push(tile)
+    }
+  }
+  return items
+}
+function decodeMask(url){
+  return new Promise((resolve,reject)=>{
+    const im=new Image()
+    im.onerror=()=>reject(Error('Invalid mask'))
+    im.onload=()=>{
+      const c=document.createElement('canvas'),w=im.width
+      c.width=c.height=w
+      const ctx=c.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(im,0,0)
+      const rgba=ctx.getImageData(0,0,w,w).data,bytes=new Uint8Array(w*w)
+      for(let i=0;i<bytes.length;i++)bytes[i]=rgba[4*i]
+      c.width=0
+      resolve(bytes)
+    }
+    im.src=url
+  })
+}
+function chipShape(g){
+  const p=new Path2D(),b=[Infinity,Infinity,-Infinity,-Infinity]
+  for(const poly of g)for(const ring of poly){
+    for(let i=0;i<ring.length;i++){
+      const [x,y]=ring[i]
+      b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)
+      if(!i)p.moveTo(x,y);else p.lineTo(x,y)
+    }
+    p.closePath()
+  }
+  return {p,b,g}
+}
+async function loadPacket(path){
+  const raw=await data(path+'.json')
+  const bits=await decodeMask(raw.mask)
+  const objects=raw.layers?.map(layer=>layer.map(chipShape))
+  return {bits,objects,inside:raw.inScope,links:raw.links,key:raw.key,year:raw.year}
+}
+function packet(tile){
+  const path=xKey(tile)
+  if(packets.has(path)){
+    const item=packets.get(path)
+    packets.delete(path);packets.set(path,item)
+    return item.value
+  }
+  const item={}
+  packets.set(path,item)
+  pendingTiles++
+  item.ready=loadPacket(path).then(p=>{item.value=p}).catch(err=>{
+    item.error=err;xLoadError=err;failure(err)
+  }).finally(()=>{pendingTiles--;paint()})
+  if(packets.size>60){
+    for(const [k,v] of packets){
+      if(v.value&&k!=='cross/'+xc.city+'/'+xc.inspect?.tile){packets.delete(k);break}
+    }
+  }
+}
+function colorBytes(rgb,alpha){
+  return parseInt(rgb.slice(1,3),16)|(parseInt(rgb.slice(3,5),16)<<8)|(parseInt(rgb.slice(5),16)<<16)|(alpha<<24)
+}
+function colorMask(tile,p,style,method){
+  const key=style==='coverage'?xKey(tile):[xKey(tile),style,method,xc.left,xc.right,xc.flags.join(''),xc.colored].join('/')
+  if(bitmaps.has(key))return bitmaps.get(key)
+  const n=Math.sqrt(p.bits.length)
+  const c=document.createElement('canvas');c.width=c.height=n
+  const ctx=c.getContext('2d'),im=ctx.createImageData(n,n),rgba=new Uint32Array(im.data.buffer)
+  const palette=new Uint32Array(256)
+  for(let v=0;v<256;v++){
+    const on=i=>i>=0&&!!(v&(1<<i))
+    const l=on(xc.left),r=on(xc.right),g=on(6),m=on(method)
+    let color=0
+    if(!(v&128))color=colorBytes('#142738',135)
+    else if(style==='coverage')color=0
+    else if(style==='diff'){
+      if(l||r)color=colorBytes(l&&r?'#e0e6ee':l?'#ff8757':'#28dcca',l&&r?102:196)
+    }else if(style==='error'){
+      if(m&&g&&xc.flags[0])color=colorBytes('#1cd9b5',100)
+      if(m&&!g&&xc.flags[1])color=colorBytes('#ff4162',205)
+      if(!m&&g&&xc.flags[2])color=colorBytes('#ffc543',215)
+    }else if(style==='joint'){
+      if(l||r||g){
+        const okL=l===g,okR=r===g
+        color=colorBytes(okL&&okR?'#dbe5e9':okL?'#ff6576':okR?'#2ad199':'#a793d4',okL&&okR?82:195)
+      }
+    }else if(m)color=colorBytes(xColor(method),158)
+    palette[v]=color
+  }
+  for(let i=0;i<rgba.length;i++)rgba[i]=palette[p.bits[i]]
+  ctx.putImageData(im,0,0);bitmaps.set(key,c)
+  if(bitmaps.size>24)bitmaps.delete(bitmaps.keys().next().value)
+  return c
+}
+const xColor=i=>i===0||i===6||xc.colored?ink[i]:'#34efcc'
+function matching(p,sel,target){
+  if(!sel||!p.objects)return null
+  if(sel.layer===target)return sel.index
+  const gt=sel.layer===6?sel.index:p.links[sel.layer].find(([a])=>a===sel.index)?.[1]
+  if(gt===undefined)return null
+  if(target===6)return gt
+  return p.links[target].find(([,b])=>b===gt)?.[0]??null
+}
+function drawLayer(f,t,p,i,ref=false,side=0,small=false){
+  if(i<0)return
+  const c=f.ctx,s=.3*f.z
+  const [x,y]=f.screen([t.x,t.y]),sel=xc.inspect?.tile===t.name?xc.inspect:null
+  const picked=matching(p,sel,i)
+  const matchOnly=ref&&xc.selectedGT||xc.focusOnly&&!small&&peek===null
+  if(matchOnly&&picked===null)return
+  c.save()
+  c.translate(x,y);c.scale(s,s)
+  c.lineJoin='round';c.lineCap='round'
+  const width=(small?1.45:ref?xc.gtWidth:xc.width)/s
+  if(i===0)c.setLineDash([6/s,4/s])
+  if(i===6)c.setLineDash([2/s,3.5/s])
+  const color=xColor(i)
+  const o=ref?xc.gtAlpha:small||xc.mode==='grid'||peek!==null?1:xc.opacity[side]
+  const objects=p.objects[i]
+  const visible=[-x/s,-y/s,(f.w-x)/s,(f.h-y)/s]
+  for(let j=0;j<objects.length;j++){
+    const obj=objects[j]
+    if(!intersects(obj.b,visible)||matchOnly&&picked!==j)continue
+    const active=!small&&j===picked
+    if(!ref&&i!==0&&i!==6){
+      c.fillStyle=color;c.globalAlpha=o*xc.fill;c.fill(obj.p,'evenodd')
+    }
+    c.globalAlpha=o;c.strokeStyle='#102334a8';c.lineWidth=width+1.6/s;c.stroke(obj.p)
+    c.strokeStyle=color;c.lineWidth=width;c.stroke(obj.p)
+    if(active){
+      const [l,b,r,t]=obj.b
+      c.save();c.setLineDash([]);c.strokeStyle='white';c.lineWidth=1.5/s
+      const d=Math.min(9/s,(r-l)/3,(t-b)/3)
+      for(const [u,v,a,sign] of [[l,b,1,1],[r,t,-1,-1],[l,t,1,-1],[r,b,-1,1]]){
+        const X=u-a*5/s,Y=v-sign*5/s
+        c.beginPath();c.moveTo(X+d*a,Y);c.lineTo(X,Y);c.lineTo(X,Y+d*sign);c.stroke()
+      }
+      c.restore()
+    }
+  }
+  c.restore()
+}
+function instanceLayer(f,t,p,i){
+  if(i===6||i<0)return
+  const c=f.ctx,[x,y]=f.screen([t.x,t.y]),s=.3*f.z
+  c.save();c.translate(x,y);c.scale(s,s)
+  for(const layer of [i,6]){
+    const matched=new Set(p.links[i].map(pair=>pair[layer===6?1:0]))
+    for(const j of p.inside[layer]){
+      if(layer===6&&matched.has(j))continue
+      const k=layer===6?2:matched.has(j)?0:1
+      if(!xc.flags[k])continue
+      const obj=p.objects[layer][j]
+      c.fillStyle=c.strokeStyle=['#1cd9b5','#ff4162','#ffc543'][k]
+      c.lineWidth=2/s;c.globalAlpha=k===0?.22:.5;c.fill(obj.p,'evenodd')
+      c.globalAlpha=1;c.stroke(obj.p)
+    }
+  }
+  c.restore()
+}
+function jointView(){
+  return xc.err==='joint'||xc.err==='links'
+}
+function jointInstances(f,t,p){
+  const c=f.ctx,[x,y]=f.screen([t.x,t.y]),s=.3*f.z
+  const pairs=[xc.left,5].map(i=>({
+    pred:new Set(p.links[i].map(v=>v[0])),
+    gt:new Set(p.links[i].map(v=>v[1]))
+  }))
+  c.save();c.translate(x,y);c.scale(s,s);c.lineWidth=1.6/s
+  for(const j of p.inside[6]){
+    const left=pairs[0].gt.has(j),right=pairs[1].gt.has(j)
+    const g=p.objects[6][j].p
+    c.fillStyle=c.strokeStyle=left&&right?'#dbe5e9':left?'#ff6576':right?'#2ad199':'#a793d4'
+    c.globalAlpha=left&&right?.18:.55;c.fill(g,'evenodd')
+    c.globalAlpha=1;c.stroke(g)
+  }
+  if(xc.extras){
+    c.setLineDash([5/s,3/s])
+    for(const [side,k] of [xc.left,5].entries()){
+      c.strokeStyle=side?'#2ad199':'#ff6576'
+      for(const j of p.inside[k])if(!pairs[side].pred.has(j))c.stroke(p.objects[k][j].p)
+    }
+  }
+  c.restore()
+}
+function xScene(f,opts={}){
+  const {ctx:c,w,h}=f
+  const small=!!opts.small
+  const single=opts.method!==undefined
+  const method=opts.method
+  const view=f.forceDiff?'diff':small||opts.plain?'single':peek!==null?'peek':single?'single':xc.mode
+  const error=small||opts.plain||f.forceDiff||peek!==null||single&&xc.mode==='grid'||xc.mode==='image'?'off':xc.err
+  const onlyPhoto=view==='image'||view==='peek'&&peek===blank||view==='single'&&method===blank
+  const tiles=xTiles(f)
+  let missing=0
+  const snap=n=>Math.round(n*f.ratio)/f.ratio
+  for(const t of tiles){
+    const [x,y]=f.screen([t.x,t.y]),s=t.span*unit*f.z
+    const X=snap(x),Y=snap(y),W=snap(x+s)-X,H=snap(y+s)-Y
+    const photoTile=photo(xKey(t)+'.jpg')
+    const p=packet(t)
+    if(!photoTile||!p)missing++
+    if(!photoTile)continue
+    c.drawImage(photoTile,X,Y,W,H)
+    if(!p||onlyPhoto)continue
+    const paintMask=(style,i)=>{
+      c.save();c.imageSmoothingEnabled=false
+      c.drawImage(colorMask(t,p,style,i),X,Y,W,H);c.restore()
+    }
+    const draw=(i,side=0,reference=false)=>{
+      if(i===blank)return
+      if(t.span>1)paintMask('map',i)
+      else drawLayer(f,t,p,i,reference,side,small||opts.plain)
+    }
+    const drawSide=(i,side)=>{
+      if(!small&&!opts.plain&&view!=='peek'&&xc.mode!=='grid'&&!xc.enabled[side])return
+      if(error==='error'&&i!==6)paintMask('error',i)
+      else if(error==='instance'&&i!==6){if(t.span===1)instanceLayer(f,t,p,i)}
+      else draw(i,side)
+      if(!small&&!opts.plain&&xc.gt&&i!==6&&view!=='peek')draw(6,side,true)
+    }
+    clip(f,X,Y,X+W,Y+H,()=>{
+      if(view==='peek')draw(peek)
+      else if(error==='joint')paintMask('joint',xc.right)
+      else if(error==='links'){if(t.span===1)jointInstances(f,t,p)}
+      else if(view==='single')drawSide(method,opts.side||0)
+      else if(view==='diff')paintMask('diff',xc.left)
+      else if(view==='overlay'){
+        if(xc.enabled[0])draw(xc.left)
+        if(xc.enabled[1])draw(xc.right,1)
+        if(xc.gt&&xc.left!==6&&xc.right!==6)draw(6,0,true)
+      }else{
+        clip(f,0,0,w*xc.split,h,()=>drawSide(xc.left,0))
+        clip(f,w*xc.split,0,w,h,()=>drawSide(xc.right,1))
+      }
+      if(!small&&!opts.plain&&!f.forceDiff&&xc.lens&&peek===null&&xc.mode!=='grid'){
+        const [u,v]=lensPoint(f)
+        c.save();c.beginPath();c.arc(u,v,xc.radius,0,Math.PI*2);c.clip()
+        c.drawImage(photoTile,X,Y,W,H);draw(6);c.restore()
+      }
+      if(t.span===1&&error!=='joint'&&error!=='error'&&view!=='diff')paintMask('coverage',blank)
+    })
+  }
+  if(!small&&!opts.plain&&!f.forceDiff&&!onlyPhoto){
+    if(xc.lens&&peek===null&&xc.mode!=='grid'){
+      const [u,v]=lensPoint(f)
+      c.strokeStyle='white';c.lineWidth=2;c.beginPath();c.arc(u,v,xc.radius,0,Math.PI*2);c.stroke()
+      c.fillStyle='#142738';c.fillRect(u-18,v-xc.radius-10,36,20)
+      c.fillStyle='white';c.textAlign='center';c.font='bold 12px Arial';c.fillText('GT',u,v-xc.radius+4)
+    }
+    if(xc.box){
+      const [l,b,r,t]=xc.box,[x,y]=f.screen([l,t])
+      c.strokeStyle='white';c.lineWidth=2;c.strokeRect(x,y,(r-l)*f.z,(t-b)*f.z)
+    }
+    if(single&&xc.cursor)crosshair(f,xc.cursor)
+  }
+  return {missing,coarse:tiles[0]?.span>1,empty:!tiles.length}
+}
+function crosshair(f,point){
+  const [x,y]=f.screen(point),c=f.ctx
+  c.save();c.strokeStyle='white';c.lineWidth=1;c.setLineDash([4,3])
+  c.beginPath();c.moveTo(0,y);c.lineTo(f.w,y);c.moveTo(x,0);c.lineTo(x,f.h);c.stroke();c.restore()
+}
+const lensPoint=f=>xc.fixed||xc.cursor?f.screen(xc.fixed||xc.cursor):[f.w/2,f.h/2]
+function xLocate(point){
+  const [x,y]=point
+  return xc.index.spatial.get(Math.floor(x/unit)+','+Math.floor(y/unit))
+}
+function xWorld(canvas,x,y){
+  const {x:a,y:b,z}=xc.cam
+  return [a+(x-canvas.clientWidth/2)/z,b-(y-canvas.clientHeight/2)/z]
+}
+function xFind(canvas,x,y){
+  const world=xWorld(canvas,x,y),tile=xLocate(world)
+  if(!tile||xc.mode==='image'||peek===blank)return
+  const p=packets.get(xKey(tile))?.value
+  if(!p)return
+  const a=(world[0]-tile.x)/.3,b=(tile.y-world[1])/.3
+  if(!(p.bits[Math.floor(b)*1024+Math.floor(a)]&128))return
+  const which=canvas.dataset.layer,side=+(x>canvas.clientWidth*xc.split)
+  let order=peek!==null?[peek]:which!==undefined?[+which]:xc.mode==='swipe'?[side?xc.right:xc.left]:[xc.right,xc.left]
+  if(xc.mode!=='grid'&&peek===null&&xc.mode!=='diff'&&xc.err==='off')
+    order=order.filter(i=>xc.enabled[+(i===xc.right)]&&xc.opacity[+(i===xc.right)]>0)
+  if(peek===null&&(xc.gt&&xc.gtAlpha>0&&xc.mode!=='diff'&&which!=='-1'||xc.err!=='off'))order.push(6)
+  if(jointView()&&peek===null)order=xc.err==='links'&&!xc.extras?[6]:[6,xc.left,5]
+  if(xc.lens&&xc.mode!=='grid'&&peek===null){
+    const pt=xc.fixed||xc.cursor||[xc.cam.x,xc.cam.y]
+    if(Math.hypot(pt[0]-world[0],pt[1]-world[1])*xc.cam.z<xc.radius)order=[6]
+  }
+  const ctx=canvas.getContext('2d')
+  ctx.save();ctx.resetTransform();ctx.lineWidth=4/(.3*xc.cam.z)
+  let best
+  for(const layer of new Set(order)){
+    if(layer<0)continue
+    for(const [index,o] of p.objects[layer].entries()){
+      if((xc.focusOnly||layer===6&&xc.selectedGT&&xc.gt)&&(xc.inspect?.tile!==tile.name||matching(p,xc.inspect,layer)!==index))continue
+      if(!p.inside[layer].includes(index))continue
+      const item={tile:tile.name,layer,index}
+      if(ctx.isPointInPath(o.p,a,b,'evenodd')){ctx.restore();return item}
+      if(!best&&ctx.isPointInStroke(o.p,a,b))best=item
+    }
+  }
+  ctx.restore()
+  return best
+}
+
+// The main view and the eight previews use one geographic transform per view.
+const xCanvases=()=>[...el('panes').querySelectorAll('canvas')]
+function footprintBox(sel){
+  const tile=xc.index.byId.get(sel.tile)
+  const obj=packets.get(xKey(tile))?.value?.objects[sel.layer]?.[sel.index]
+  if(!obj)return
+  const [l,b,r,t]=obj.b
+  return [tile.x+.3*l,tile.y-.3*t,tile.x+.3*r,tile.y-.3*b]
+}
+function drawCross(){
+  if(!xc.cam||!xc.index||page!=='cross')return
+  const panes=xCanvases()
+  if(!panes.length)return
+  let missing=0,coarse=false,empty=false
+  for(const canvas of panes){
+    const f=frame(canvas,xc.cam)
+    if(!f)continue
+    const r=xScene(f,canvas.dataset.layer===undefined?{}:{method:+canvas.dataset.layer,side:+canvas.dataset.side})
+    missing+=r.missing;coarse=r.coarse;empty=r.empty
+  }
+  xc.coarse=coarse
+  const curtain=xc.mode==='swipe'&&peek===null&&!jointView()
+  el('xSwipe').hidden=!curtain
+  el('handle').style.left=xc.split*100+'%'
+  el('handle').setAttribute('aria-valuenow',Math.round(xc.split*100))
+  el('panes').classList.toggle('bare',peek!==null)
+  const dist=[.5,1,2,5,10,20,50,100,200,500,1000,2000,5000].filter(d=>d*xc.cam.z<Math.min(105,panes[0].clientWidth*.35)).pop()||.5
+  el('xScale').innerHTML=`${dist>=1000?dist/1000+' km':dist+' m'}<i style="width:${dist*xc.cam.z}px"></i>`
+  if(xc.inspect&&!el('inspect').hidden&&el('inspect').clientWidth){
+    const bounds=footprintBox(xc.inspect)
+    if(bounds){
+      for(const canvas of el('inspect').querySelectorAll('canvas')){
+        const camera=fit(bounds,canvas.clientWidth,canvas.clientHeight,1.7)
+        camera.z=Math.min(camera.z,canvas.clientHeight/29)
+        const f=frame(canvas,camera)
+        if(f)missing+=xScene(f,{small:true,method:+canvas.dataset.layer}).missing
+      }
+    }
+  }
+  xc.waiting=missing
+  el('xNote').textContent=peek!==null?namesX(peek):xc.selecting?tr('拖动框选街区','Drag a neighborhood box'):
+    missing?tr('正在加载图层…','Loading layers…'):empty?tr('测试范围外 · 点击重置','Outside test coverage · reset'):
+    coarse&&['instance','links'].includes(xc.err)?tr('放大后显示实例匹配','Zoom in to see instance matches'):
+    coarse?tr('概览 · 点击街区放大','Overview · select a neighborhood'):''
+}
+function xStay(){
+  const c=xCanvases()[0]
+  if(!c||!xc.cam)return
+  const [l,b,r,t]=xc.index.bounds
+  const z=Math.min(c.clientWidth/(r-l),c.clientHeight/(t-b))
+  xc.cam.z=clamp(xc.cam.z,z*.92,38)
+  xc.cam.x=clamp(xc.cam.x,l,r);xc.cam.y=clamp(xc.cam.y,b,t)
+  paint();remember()
+}
+function xZoom(factor,c=xCanvases()[0],x=c.clientWidth/2,y=c.clientHeight/2){
+  const pt=xWorld(c,x,y)
+  xc.cam.z*=factor;xStay()
+  const end=xWorld(c,x,y)
+  xc.cam.x+=pt[0]-end[0];xc.cam.y+=pt[1]-end[1];xStay()
+}
+function xFit(b,pad=1){
+  const c=xCanvases()[0]
+  xc.cam=fit(b,c.clientWidth,c.clientHeight,pad)
+  xStay()
+}
+function pickX(item){
+  xc.inspect=item||null;xc.focusOnly=false;el('xTip').hidden=true
+  if(!item)xc.selectedGT=false
+  renderInspector();paint();remember()
+}
+function xInput(c){
+  const coords=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+  const touches=new Map()
+  let start,drag=false
+  const distance=()=>{const [a,b]=touches.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+  c.onwheel=e=>{e.preventDefault();xZoom(Math.exp(-clamp(e.deltaY,-240,240)*.0025),c,...coords(e))}
+  c.ondblclick=e=>xZoom(1.7,c,...coords(e))
+  c.onpointerdown=e=>{
+    if(e.button!==0)return
+    el('xLayers').hidden=el('xTip').hidden=true
+    const p=coords(e)
+    if(!touches.size){drag=false;start=p}else drag=true
+    touches.set(e.pointerId,p);c.setPointerCapture(e.pointerId)
+  }
+  c.onpointermove=e=>{
+    const p=coords(e),[x,y]=p
+    xc.cursor=xWorld(c,x,y)
+    if(!touches.has(e.pointerId)){
+      if(xc.mode==='grid'||xc.mode==='pair'||xc.lens)paint()
+      if(!xc.coarse&&e.pointerType==='mouse'){
+        const o=xFind(c,x,y)
+        const tip=el('xTip');tip.hidden=!o
+        c.style.cursor=o?'pointer':xc.selecting?'crosshair':'grab'
+        if(o){
+          const b=el('arena').getBoundingClientRect()
+          tip.textContent=methods[o.layer]+' · '+o.tile+' / '+(o.index+1)
+          tip.style.left=clamp(e.clientX-b.left+12,2,b.width-tip.offsetWidth-5)+'px'
+          tip.style.top=Math.max(2,e.clientY-b.top-41)+'px'
+        }
+      }
+      return
+    }
+    if(touches.size>1){
+      const old=distance()
+      touches.set(e.pointerId,p)
+      const [a,b]=touches.values()
+      if(old>0)xZoom(distance()/old,c,(a[0]+b[0])/2,(a[1]+b[1])/2)
+      return
+    }
+    if(!drag&&Math.hypot(x-start[0],y-start[1])<4)return
+    drag=true
+    const last=touches.get(e.pointerId)
+    touches.set(e.pointerId,p)
+    if(xc.selecting){
+      const [a,b]=xWorld(c,...start),[u,v]=xc.cursor
+      xc.box=[Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v)]
+    }else{
+      xc.cam.x-=(x-last[0])/xc.cam.z;xc.cam.y+=(y-last[1])/xc.cam.z
+    }
+    xStay()
+  }
+  c.onpointerup=e=>{
+    if(!touches.delete(e.pointerId)||touches.size)return
+    if(xc.selecting){xc.selecting=false;xControls();paint();return}
+    if(drag)return
+    const p=coords(e),world=xWorld(c,...p)
+    if(xc.coarse){
+      xc.cam={x:world[0],y:world[1],z:Math.max(1.6,c.clientWidth/440)};xStay();return
+    }
+    if(xc.lens){xc.fixed=xc.fixed?null:world;paint();return}
+    pickX(xFind(c,...p))
+  }
+  c.onpointercancel=e=>{drag=true;touches.delete(e.pointerId)}
+  c.onpointerleave=()=>{xc.cursor=null;el('xTip').hidden=true;paint()}
+}
+function xPanes(){
+  const container=el('panes')
+  const grid=xc.mode==='grid',dual=xc.mode==='pair'
+  const list=grid?(xc.solo===null?[-1,0,1,2,3,4,5,6]:[xc.solo]):dual?[xc.left,xc.right]:[null]
+  container.className=grid&&xc.solo===null?'eight':dual?'dual':''
+  container.innerHTML=list.map((layer,i)=>`<div class="pane">
+    <canvas ${layer===null?'':'data-layer="'+layer+'"'} data-side="${i}" aria-label="${layer===null?'MC-BU':namesX(layer)}"></canvas>
+    ${layer===null?'':grid?xButton('solo:'+layer,xc.solo===null?'full':'compare',namesX(layer),'paneTitle'):
+      '<span class="paneTitle">'+namesX(layer)+'</span>'}</div>`).join('')
+  xCanvases().forEach(xInput)
+  const line=el('handle')
+  line.innerHTML='<span>'+icon('arrows',24)+'</span>'
+  line.onpointerdown=e=>{line.setPointerCapture(e.pointerId);line.focus();e.preventDefault()}
+  line.onpointermove=e=>{
+    if(line.hasPointerCapture(e.pointerId)){
+      const b=container.getBoundingClientRect()
+      xc.split=clamp((e.clientX-b.left)/b.width,0,1);paint();remember()
+    }
+  }
+  line.ondblclick=()=>{xc.split=.5;paint();remember()}
+  line.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      e.preventDefault()
+      xc.split=e.key==='Home'?0:e.key==='End'?1:clamp(xc.split+(e.key==='ArrowLeft'?-.01:.01),0,1)
+      paint();remember()
+    }
+  }
+  el('leftLabel').onclick=()=>{xc.split=1;paint();remember()}
+  el('rightLabel').onclick=()=>{xc.split=0;paint();remember()}
+  renderInspector()
+}
+function renderInspector(){
+  const box=el('inspect'),o=xc.inspect
+  box.hidden=!o||xc.mode==='grid'
+  if(box.hidden){box.innerHTML='';return}
+  const p=packet(xc.index.byId.get(o.tile))
+  if(!p)return
+  const order=[-1,6,0,1,2,3,4,5]
+  box.innerHTML=`<section>
+    <div class="line"><span class="cap">${icon('building')} ${tr('同位置对照','Building comparison')}</span>
+    <div class="group">${xTool('focus','focus',tr('定位','Locate'))}${xTool('clear','close',tr('收起','Close'))}</div></div>
+    <h2 class="mt">${namesX(o.layer)} · #${o.index+1}</h2>
+    <small>${regions[xc.city]} / ${o.tile} · EPSG:${xc.index.epsg}</small>
+    <div class="inspectorGrid">${order.map(i=>`<button data-x="thumb:${i}" class="${i===5?'accent':''}">
+      <canvas data-layer="${i}"></canvas><span>${namesX(i)}</span></button>`).join('')}</div>
+    ${xButton('grid','compare',tr('展开同步八宫格','Expand all'),'primary wide')}
+    <p class="mt">${tr('八幅图共享同一范围。点击小图切换主图，白色角标表示同一 GT 配对。','All views share one crop. Click to compare. White corners follow native GT matches.')}</p>
+    <details><summary>${tr('匹配与数据来源','Matches and source')}</summary>
+    ${details(methods.map((m,i)=>[m,matching(p,o,i)===null?'—':'#'+(matching(p,o,i)+1)]))}
+    <small>${tr('编号为图块内的图层要素序号。未匹配保留原有位置。','Numbers identify features within a tile and layer. Unmatched areas retain their original context.')}</small></details>
+    </section>`
+}
+function setPair(left,right,lock=false){
+  if(left===right)return
+  Object.assign(xc,{left,right,lock:lock&&right===5})
+  if(jointView()&&(right!==5||left===6))xc.err='off'
+}
+function xControls(){
+  const m=xc.mode
+  const methodsMenu=Object.fromEntries(methods.map((s,i)=>[i,s]))
+  const pair=`<div class="group methodSelect">
+    ${selectMenu('lhs',methodsMenu,xc.left)}
+    ${xTool('swap','swap',tr('交换左右','Swap sides'))}
+    ${selectMenu('rhs',methodsMenu,xc.right)}
+    ${xTool('lock',xc.lock?'lock':'unlock',tr('锁定右侧 MapEdit','Lock MapEdit'),xc.lock)}</div>`
+  const tour=Object.fromEntries(regionCases.filter(r=>r.city===xc.city).map((r,i)=>[r.id,String(i+1).padStart(2,'0')+' · '+caseName(r.type)]))
+  el('crossBar').innerHTML=`<div class="group"><label class="picker">${icon('pin')}${selectMenu('region',regions,xc.city)}</label>
+    ${selectMenu('xTour',{'-':tr('街区导览','Locations'),...tour},xc.choice||'-')}</div>
+    ${m==='grid'?'':pair}
+    <div class="segments">${Object.entries(xModes()).map(([k,v])=>xButton('mode:'+k,k==='grid'?'grid':null,v,m===k?'active':'')).join('')}</div>
+    <div class="group">${xTool('share','link',tr('保存视图','Save view'))}${xTool('export','download',tr('导出','Export'))}</div>`
+  el('region').onchange=e=>switchRegion(e.target.value)
+  el('xTour').onchange=e=>{if(e.target.value!=='-')openCase(e.target.value)}
+  if(el('lhs')){
+    el('lhs').options[xc.right].disabled=true
+    el('rhs').options[xc.left].disabled=true
+    el('rhs').disabled=xc.lock
+    el('lhs').onchange=e=>{setPair(+e.target.value,xc.right,xc.lock);xRefresh()}
+    el('rhs').onchange=e=>{setPair(xc.left,+e.target.value);xRefresh()}
+  }
+  for(const [id,i] of [['leftLabel',xc.left],['rightLabel',xc.right]]){
+    el(id).innerHTML=`<i class="swatch ${i===0?'h':''}" style="--c:${xColor(i)}"></i> ${namesX(i)}`
+  }
+  el('xTools').innerHTML=`<div>${xTool('in','plus',tr('放大','Zoom in'))}${xTool('out','minus',tr('缩小','Zoom out'))}</div>
+    <div>${xTool('reset','home',tr('恢复街区','Home'))}${xTool('all','map',tr('查看整个测试区','View study area'))}
+    ${xTool('regionBox','region',tr('框选街区','Select area'),xc.selecting||!!xc.box)}</div>
+    <div>${xTool('layers','adjust',tr('图层设置','Layer settings'))}${xTool('clean','full',tr('简洁模式','Clean view'))}</div>`
+  el('xTools').hidden=m==='grid'
+  const methodBar=methods.map((name,i)=>xButton('method:'+i,'',name,'method '+(i===xc.left?'onLeft':i===xc.right?'onRight':''))).join('')
+  el('methods').innerHTML=`<div class="group">${m==='grid'?xButton('mode:swipe','prev',tr('返回卷帘','Back to swipe'),'outline')+
+    xButton('all','map',tr('全域','Region'),'outline')+xButton('reset','home',tr('街区','Home'),'outline')+
+    xButton('hide','image',tr('隐藏轮廓','Hide layers'),peek===blank?'active':''):methodBar}</div>
+    <div class="group">${xButton('gt','overlay',tr('显示 GT','Show GT'),xc.gt?'active':'')}
+    ${m==='grid'?'':xButton('lens','lens',tr('GT 透镜','GT lens'),xc.lens?'active':'')}
+    ${xButton('holdG','',tr('按住 GT','Hold GT'),'outline hold')}
+    ${xButton('holdImg','image',tr('原图','Photo'),'outline hold')}
+    ${m==='grid'?'':selectMenu('errors',{off:tr('错误图关闭','Errors off'),error:tr('像素错误','Pixel errors'),instance:tr('实例匹配','Instances'),
+      joint:tr('双方核查 · 像素','Joint · pixels'),links:tr('双方核查 · 实例','Joint · instances')},xc.err)}</div>`
+  if(el('errors'))el('errors').onchange=e=>{
+    xc.err=e.target.value
+    if(xc.err!=='off'){
+      xc.mode='swipe';xc.enabled=[true,true]
+      if(jointView())setPair(xc.left===5||xc.left===6?3:xc.left,5,true)
+    }
+    xRefresh()
+  }
+  for(const [name,n] of [['holdG',6],['holdImg',blank]]){
+    const b=document.querySelector('[data-x="'+name+'"]')
+    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);peek=n;paint()}
+    b.oncontextmenu=e=>e.preventDefault()
+    b.onpointerup=b.onlostpointercapture=b.onpointercancel=resetPeek
+  }
+  el('xCredit').textContent=`${offline?tr('精选窗口 · ','Selected chips · '):''}MC-BU · ${sourceLabel[xc.city]} · T2 ${xc.index.years[1]} · 0.30 m`
+  xSettings();xLegend()
+}
+function xLegend(){
+  const elKey=el('xKey')
+  const list=jointView()?
+    [['#dbe5e9',tr('共同正确','Both correct')],['#2ad199',tr('仅 MapEdit 正确','Only MapEdit correct')],['#ff6576',tr('仅'+methods[xc.left]+'正确','Only '+methods[xc.left]+' correct')],['#a793d4',tr('均有误','Both incorrect')]]:
+    xc.err!=='off'?[
+      ['#1cd9b5',tr('正确','Matched')],['#ff4162',tr('多预测','Extra')],['#ffc543',tr('漏预测','Missed')]].filter((_,i)=>xc.flags[i]):
+    xc.mode==='diff'?[['#e0e6ee',tr('共有','Common')],['#ff8757',tr('仅左','Left only')],['#28dcca',tr('仅右','Right only')]]:[]
+  if(xc.err==='links'&&xc.extras)list.push(['#fff',tr('虚线 · 未匹配预测','Dashed · extra')])
+  elKey.innerHTML=list.map(([color,text])=>`<span><i class="dot" style="--c:${color}"></i> ${text}</span>`).join('')
+  elKey.hidden=!list.length
+}
+function xSettings(){
+  const check=(k,t,on)=>`<label>${t}<input type="checkbox" data-k="${k}" ${on?'checked':''}></label>`
+  const range=(k,t,val,max=1,min=0,step=.05)=>`<label>${t}<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`
+  el('xLayers').innerHTML=`<div class="line"><h3>${tr('图层设置','Layer settings')}</h3>${xTool('layers','close',tr('关闭','Close'))}</div>
+    ${xc.err==='links'?check('extras',tr('虚线标出未匹配预测','Outline extra predictions'),xc.extras):''}
+    ${check('colored',tr('按方法配色','Method colors'),xc.colored)}
+    ${check('enabled.0',namesX(xc.left),xc.enabled[0])}${range('opacity.0',tr('左侧透明度','Left opacity'),xc.opacity[0])}
+    ${check('enabled.1',namesX(xc.right),xc.enabled[1])}${range('opacity.1',tr('右侧透明度','Right opacity'),xc.opacity[1])}
+    ${range('width',tr('线宽','Width'),xc.width,5,.5,.25)}${range('fill',tr('填充','Fill'),xc.fill)}
+    ${check('focusOnly',tr('仅当前配对','Matched selection only'),xc.focusOnly)}
+    ${range('gtWidth',tr('GT 线宽','GT width'),xc.gtWidth,5,.5,.25)}${range('gtAlpha',tr('GT 透明度','GT opacity'),xc.gtAlpha)}
+    ${check('selectedGT',tr('仅当前 GT','Selected GT only'),xc.selectedGT)}${range('radius',tr('透镜半径','Lens size'),xc.radius,220,45,5)}
+    ${[tr('正确','Correct'),tr('多预测','Extra'),tr('漏预测','Missed')].map((name,i)=>check('flags.'+i,name,xc.flags[i])).join('')}
+    ${xButton('fair','reset',tr('恢复统一样式','Restore fair style'),'outline')}`
+  el('xLayers').oninput=e=>{
+    const [k,i]=e.target.dataset.k.split('.')
+    const v=e.target.type==='checkbox'?e.target.checked:+e.target.value
+    if(i!==undefined)xc[k][i]=v
+    else xc[k]=v
+    if(k==='selectedGT')xc.gt=true
+    xLegend();paint();remember()
+  }
+  el('xLayers').onchange=e=>{if(e.target.dataset.k==='colored'||e.target.dataset.k==='selectedGT')xControls()}
+}
+function xRefresh(){
+  peek=null;xc.cursor=null
+  el('xTip').hidden=true
+  xControls();xPanes();xStay()
+}
+
+const seeds={austin:'x1962_y10923',santa_clarita:'x1157_y12414',holly_springs:'x2251_y12853'}
+const savedKeys=['city','mode','cam','split','left','right','lock','gt','selectedGT','inspect','box','width',
+  'colored','fill','opacity','enabled','err','extras','flags','gtAlpha','gtWidth','choice','radius','lens','fixed','solo','focusOnly']
+function xUrl(){
+  const view=Object.fromEntries(savedKeys.map(k=>[k,xc[k]]))
+  return location.href.split('#')[0]+'#'+new URLSearchParams({page:'cross',en:+english,view:JSON.stringify(view)})
+}
+async function openCross(params){
+  if(!regionCases.length)regionCases=await data('cases.json')
+  if(params?.has('view')){
+    const state=JSON.parse(params.get('view'))
+    if(Object.hasOwn(regions,state.city)&&Number.isInteger(state.left)&&Number.isInteger(state.right)&&
+       methods[state.left]&&methods[state.right]&&state.left!==state.right&&Object.hasOwn(xModes(),state.mode)&&
+       [state.cam?.x,state.cam?.y,state.cam?.z,state.split].every(Number.isFinite)){
+      await switchRegion(state.city,state)
+      return
+    }
+  }
+  if(!xc.index)return switchRegion(xc.city)
+  xRefresh()
+}
+async function switchRegion(city,restore=null){
+  el('xLayers').hidden=true
+  const seq=++xGeneration
+  const index=createIndex(await data('cross/'+city+'/index.json'))
+  if(page!=='cross'||seq!==xGeneration)return
+  xLoadError=null
+  Object.assign(xc,{city,index,left:city==='santa_clarita'?4:3,right:5,lock:true,inspect:null,box:null,choice:0,gt:false,
+    focusOnly:false,selectedGT:false,err:'off',lens:false,fixed:null,mode:xc.mode==='grid'?'grid':'swipe',solo:null,split:.5,
+    enabled:[true,true],opacity:[1,1],flags:[true,true,true],selecting:false})
+  if(restore){
+    for(const k of savedKeys)if(Object.hasOwn(restore,k))xc[k]=restore[k]
+    xc.split=clamp(xc.split,0,1)
+    if(xc.inspect){
+      const tile=index.byId.get(xc.inspect.tile)
+      if(tile){
+        packet(tile)
+        const rec=packets.get(xKey(tile))
+        await rec.ready
+        if(seq!==xGeneration||page!=='cross')return
+        if(!rec.value?.objects[xc.inspect.layer]?.[xc.inspect.index])xc.inspect=null
+      }else xc.inspect=null
+    }
+  }
+  xControls();xPanes()
+  if(!restore)homeX()
+  xStay()
+}
+function homeX(){
+  const t=xc.index.byId.get(seeds[xc.city])
+  const c=xCanvases()[0]
+  xc.cam={x:t.x+unit/2,y:t.y-unit/2,z:Math.max(.9,Math.min(c.clientWidth/235,c.clientHeight/155))}
+  xc.inspect=null;xc.box=null;xc.choice=0;xc.fixed=null;xc.split=.5;xc.focusOnly=false
+  for(const name of ['xTour'])el(name).value='-'
+  renderInspector();xStay()
+}
+async function xAction(a){
+  const [cmd,k]=a.split(':'),i=Number(k)
+  switch(cmd){
+    case 'mode':
+      xc.mode=k;xc.solo=null;xc.err='off'
+      if(k==='grid')return xAction('grid')
+      break
+    case 'grid':{
+      notify('')
+      xc.mode='grid';xc.solo=null;xc.lens=false;xc.err='off'
+      if(xc.inspect){
+        const [x,y]=center(footprintBox(xc.inspect))
+        Object.assign(xc.cam,{x,y})
+      }
+      break
+    }
+    case 'solo':xc.solo=xc.solo===null?i:null;break
+    case 'method':
+      if(i===5&&xc.lock)setPair(5,6)
+      else if(i===xc.right)setPair(i,xc.left)
+      else setPair(i,xc.right,xc.lock)
+      if(xc.mode==='image')xc.mode='swipe'
+      break
+    case 'swap':setPair(xc.right,xc.left);xc.enabled.reverse();xc.opacity.reverse();break
+    case 'lock':
+      if(!xc.lock)setPair(xc.left===5?xc.right:xc.left,5,true)
+      else xc.lock=false
+      break
+    case 'gt':xc.gt=!xc.gt;break
+    case 'lens':xc.lens=!xc.lens;xc.fixed=null;xc.cursor=null
+      if(xc.mode==='image')xc.mode='swipe'
+      if(xc.lens)notify(tr('移动透镜，点击固定或释放','Move the lens. Click to pin or release.'),1800)
+      break
+    case 'thumb':
+      if(i===blank){peek=blank;paint();setTimeout(()=>{if(peek===blank)resetPeek()},1300);return}
+      if(i===6)setPair(xc.left===6?xc.right:xc.left,6)
+      else if(i===5)setPair(5,6)
+      else setPair(i,5,true)
+      xc.mode='swipe';xc.err='off';break
+    case 'hide':peek=peek===blank?null:blank;xControls();paint();return
+    case 'clear':pickX(null);return
+    case 'in':xZoom(1.4);return
+    case 'out':xZoom(1/1.4);return
+    case 'focus':if(xc.inspect)xFit(footprintBox(xc.inspect),3.2);return
+    case 'all':xFit(xc.index.bounds);return
+    case 'reset':return switchRegion(xc.city)
+    case 'layers':el('xLayers').hidden=!el('xLayers').hidden;return
+    case 'regionBox':
+      if(xc.box)xc.box=null
+      else xc.selecting=!xc.selecting
+      break
+    case 'fair':Object.assign(xc,{enabled:[true,true],opacity:[1,1],width:2,fill:.1,colored:false,
+         gtAlpha:.95,gtWidth:1.8,selectedGT:false,focusOnly:false,flags:[true,true,true]});break
+    case 'clean':document.body.classList.toggle('clean');paint();return
+    case 'share':
+      modal(tr('保存当前视图','Save view'),'<input id="url" class="mt" readonly>')
+      el('url').value=xUrl();el('url').select();return
+    case 'export':
+      modal(tr('导出地图','Export maps'),'<div class="row mt">'+
+        [['current',tr('当前视图','Current')],['history','History'],['map','MapEdit'],['gt','GT'],['diff',tr('几何差异','Difference')],['grid',tr('八宫格','All layers')]]
+          .map(([id,label])=>xButton('png:'+id,'download',label+' PNG','outline')).join('')+
+        (xc.inspect?xButton('geo','download','GeoJSON','outline'):'')+'</div>');return
+    case 'geo':{
+      const o=xc.inspect,t=xc.index.byId.get(o.tile),g=packet(t).objects[o.layer][o.index].g
+      const coords=g.map(poly=>poly.map(ring=>ring.map(([x,y])=>[t.x+.3*x,t.y-.3*y])))
+      const feature={type:'Feature',geometry:{type:'MultiPolygon',coordinates:coords},
+        properties:{city:xc.city,tile:o.tile,layer:methods[o.layer],ordinal:o.index+1,split:'test_crosscity'}}
+      download(o.tile+'.geojson',JSON.stringify({type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:'+xc.index.epsg}},features:[feature]}),'application/geo+json')
+      el('dialog').close();return
+    }
+    case 'png':el('dialog').close();await exportX(k);return
+    default:return
+  }
+  xRefresh()
+}
+async function exportX(kind){
+  const multi=kind==='grid'||kind==='current'&&xc.mode==='grid'&&xc.solo===null
+  const pair=!multi&&kind==='current'&&xc.mode==='pair'
+  const cols=multi?4:pair?2:1,rows=multi?2:1
+  const list=multi?[-1,0,1,2,3,4,5,6]:pair?[xc.left,xc.right]:[{history:0,map:5,gt:6}[kind]??(kind==='current'&&xc.mode==='grid'?xc.solo:undefined)]
+  const view=xCanvases()[0],w=view.clientWidth,h=view.clientHeight
+  const canvas=document.createElement('canvas'),output=document.createElement('canvas')
+  const d=Math.min(3,6144/(w*cols),4320/(h*rows))
+  output.width=Math.round(w*cols*d);output.height=Math.round((h+34)*rows*d)
+  const ctx=output.getContext('2d')
+  ctx.scale(d,d);ctx.fillStyle='#183243';ctx.fillRect(0,0,output.width,output.height)
+  canvas.style.cssText=`position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px`
+  document.body.append(canvas)
+  try{
+    for(const [n,layer] of list.entries()){
+      const f=frame(canvas,xc.cam,d)
+      if(kind==='diff')f.forceDiff=true
+      const result=xScene(f,layer===undefined?{}:{method:layer,side:n,plain:kind!=='current'})
+      if(result.missing){notify(tr('图层加载中，请稍后导出','Wait for layers to finish loading'),2000);return}
+      const a=n%cols*w,b=Math.floor(n/cols)*(h+34)
+      ctx.drawImage(canvas,a,b,w,h)
+      if(layer===undefined&&kind==='current'&&xc.mode==='swipe'&&!jointView()){
+        ctx.fillStyle='white';ctx.fillRect(a+w*xc.split,b,2,h)
+      }
+      const label=layer!==undefined?namesX(layer):kind==='diff'||xc.mode==='diff'?methods[xc.left]+' / '+methods[xc.right]+' · '+tr('仅左橙 · 仅右青','Orange left · teal right'):
+        xc.mode==='image'?namesX(-1):methods[xc.left]+' / '+methods[xc.right]+'  '+(xc.err==='off'?'':xc.err)
+      ctx.font='13px sans-serif';ctx.fillStyle='white'
+      ctx.fillText(label+' · '+regions[xc.city]+' · MC-BU',a+10,b+h+22,w-145)
+      const scale=el('xScale')
+      ctx.fillText(scale.textContent,a+w-110,b+h+15);ctx.fillRect(a+w-110,b+h+22,parseFloat(scale.querySelector('i').style.width),2)
+    }
+    output.toBlob(blob=>download('MapEdit-'+xc.city+'-'+kind+'.png',blob))
+  }finally{canvas.remove()}
+}
+function hotkeys(e){
+  if(el('dialog').open||e.target.matches('input,textarea,select,[contenteditable],[data-act=restore]')||
+      e.ctrlKey||e.altKey||e.metaKey||!['map','cross'].includes(page))return
+  const k=e.key.toLowerCase(),x=page==='cross'
+  if([' ','g','h','m'].includes(k)&&!(k==='g'&&!x)){
+    e.preventDefault();peek={' ':-1,h:0,g:6,m:5}[k];space=k===' ';paint();return
+  }
+  if(e.repeat)return
+  if(k==='escape'){
+    if(el('xLayers').hidden===false&&x)el('xLayers').hidden=true
+    else if(document.body.classList.contains('clean'))document.body.classList.remove('clean')
+    else if(x&&xc.mode==='grid'){xc.mode='swipe';xc.solo=null;xRefresh()}
+    else if(x){xc.lens=false;xc.selecting=false;pickX(null);xControls()}
+    else{boxMode=false;select(null);folded=true;renderControls()}
+    resetPeek()
+  }
+  if(k==='f')action('full').catch(failure)
+  if(k==='s'||k==='r'){
+    if(x)xAction(k==='s'?'swap':'reset').catch(failure)
+    else action(k==='s'?'swap':'home').catch(failure)
+  }
+}
+window.addEventListener('keydown',hotkeys)
+window.addEventListener('keyup',e=>{if([' ','g','h','m'].includes(e.key.toLowerCase()))resetPeek()})
+window.addEventListener('blur',resetPeek)
+new ResizeObserver(()=>{if(page==='cross'&&xc.cam)xStay()}).observe(el('arena'))
+</script>
+<script>'use strict'
+Object.assign(icons,{
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  pair:icons.compare,diff:'M3 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0M9 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0',
+  lock:'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+  unlock:'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0M12 14v3',
+  lens:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M7 10h6M10 7v6'
+})
+const caseName=k=>({
+  separate:tr('相邻实例分离','Separate neighbors'),correct:tr('偏移修正','Geometry correction'),
+  preserve:tr('保留历史几何','Preserved history'),complex:tr('复杂边界','Complex geometry'),
+  recover:tr('补回缺失建筑','Missing footprint'),extra:tr('减少多余轮廓','Extra prediction'),
+  loss:tr('反例 · 历史轮廓丢失','Failure · history lost'),failure:tr('反例 · 未匹配','Failure · no match')
+})[k]
+const caseText=k=>({
+  separate:tr('对比轮廓跨越多个 GT 实例，更新图中可见独立轮廓。','One prediction spans multiple GT footprints, matched separately by MapEdit.'),
+  correct:tr('更新轮廓的位置更接近 GT，形状与历史轮廓相似。','The updated shape resembles the historical one at a corrected location.'),
+  preserve:tr('历史轮廓与 GT 相符，更新图保留了这段边界。','MapEdit retains a historical footprint consistent with GT.'),
+  complex:tr('参照 GT 检查多边形转角和内凹部分。','Inspect corners and concavities against GT.'),
+  recover:tr('历史和左图均缺少此处的建筑主体。','History and the left layer miss most of this footprint.'),
+  extra:tr('左图多出轮廓，GT 与更新图在此处几乎没有覆盖。','GT and MapEdit show little coverage at this prediction.'),
+  loss:tr('历史轮廓与 GT 匹配，更新图缺少这栋建筑。','A historical footprint matches GT but is missing in MapEdit.'),
+  failure:tr('左图与该 GT 实例配对，MapEdit 未匹配。','The left method matches this GT instance. MapEdit does not.')
+})[k]
+async function gallery(){
+  if(!regionCases.length)regionCases=await data('cases.json')
+  if(page!=='gallery')return
+  const real=[
+    ['B','MOVE',tr('街区内的不同选择','Adaptive editing'),tr('选择周围的新增、平移及保留建筑。','Explore additions, translations and preserved buildings nearby.')],
+    ['C','ADD',tr('住宅区补绘','Residential mapping'),tr('从街区放大到一栋新补绘的住宅。','Zoom in on an added residential footprint.')],
+    ['D','MOVE',labels().M,tr('对齐轮廓，检查平移前后的形状。','Align both outlines to inspect the translation.')],
+    ['E','DELETE',labels().D,tr('从历史侧查看灾后移除的轮廓。','Inspect a removal from the historical side.')],
+    ['early','COMMIT M1',guides().early,tr('比较 M1、M2 和最终选择。','Compare M1, M2 and the final selection.')],
+    ['replace','REPLACE',labels().R,tr('查看轮廓重建后的新增与移除区域。','Inspect the reconstructed boundary.')],
+    ['direct','M0',guides().direct,tr('检查直接提交的原始状态。','Check the preserved initial state.')],
+    ['multi','EDIT',guides().multi,tr('逐步检查任务快照和工具调用。','Step through saved task states and tool calls.')],
+    ['revert','COMMIT M0',guides().revert,tr('已尝试修订，最终回到起点。','Inspect revisions followed by a return to M0.')],
+    ['A','ADD',labels().A,tr('按住还原，检查单栋补绘。','Hold Restore to inspect the addition.')],
+    ['F','DELETE',labels().D,tr('结合周围影像检查历史位置。','Inspect the old location against the imagery.')]
+  ]
+  function card(id,city,op,title,text){
+    const path='thumb/'+id+'.jpg'
+    return `<article><img loading="lazy" alt="${city}" src="${offline?offline[path]:'data/'+path}">
+      <div><small>${city} · ${op}</small><h2>${title}</h2><p>${text}</p>
+      ${btn('case-'+id,'pin',tr('在地图中打开','Open in map'),'outline')}</div></article>`
+  }
+  el('other').innerHTML=`<section class="gallery"><div class="line"><h1>${tr('典型案例','Case Gallery')}</h1>
+    <div class="group"><a href="#crossExamples" id="jumpX">MC-BU ↓</a>${btn('pair','compare',tr('双栋对照','Compare buildings'),'outline')}</div></div>
+    <h2>${tr('真实场景 · 建筑更新','Real-world edits')}</h2><div class="cards">${real.map(([id,...rest])=>{
+      const city=Object.values(cities).find(c=>c.cases.some(v=>v.letter===id))?.city||'auckland'
+      return card(id,title(city),...rest)
+    }).join('')}</div><div id="crossExamples"></div>
+    ${Object.entries(regions).map(([k,v])=>`<h2>MC-BU · ${v}</h2><div class="cards">${regionCases.filter(c=>c.city===k)
+      .map(c=>card(c.id,v,methods[c.baseline]+' / MapEdit',caseName(c.type),caseText(c.type))).join('')}</div>`).join('')}</section>`
+  el('jumpX').onclick=e=>{e.preventDefault();el('crossExamples').scrollIntoView()}
+}
+async function openCase(id){
+  const r=regionCases.find(c=>c.id===id)
+  if(!r){
+    await navigate('map')
+    mode='swipe';split=.5;swap=false
+    if(Object.hasOwn(guides(),id)&&db.city!=='auckland')await go('B')
+    return go(id)
+  }
+  if(page!=='cross')await navigate('cross')
+  await switchRegion(r.city)
+  const seq=xGeneration
+  if(xc.city!==r.city)return
+  const t=xc.index.byId.get(r.tile)
+  packet(t)
+  await packets.get(xKey(t)).ready
+  if(page!=='cross'||seq!==xGeneration)return
+  Object.assign(xc,{mode:'swipe',choice:id,left:r.baseline,right:5,lock:true,gt:true,split:.5,
+    inspect:{tile:r.tile,layer:r.layer,index:r.index},colored:false,gtAlpha:.95,width:2,fill:.1})
+  xRefresh()
+  xFit(footprintBox(xc.inspect),3.7)
+  xc.cam.z=Math.min(xc.cam.z,xCanvases()[0].clientHeight/85)
+  xStay()
+}
+</script>
+<script>'use strict'
+let pair=[],sync=true,compareZoom=[1,1]
+const selectMenu=(id,options,active)=>`<select id="${id}" aria-label="${id}">${opts(options,String(active))}</select>`
+async function navigate(tab,params){
+  stop();clearTimeout(bookmark);release();resetPeek()
+  document.body.classList.remove('clean')
+  page=tab;header()
+  el('explore').hidden=page!=='map'
+  el('visual').hidden=page!=='cross'
+  el('other').hidden=['map','cross'].includes(page)
+  el('other').innerHTML=''
+  if(page==='map'){clampCam();paint();remember();return}
+  if(page==='cross')return openCross(params)
+  history.replaceState(null,'','#page='+tab+'&en='+(+english))
+  if(page==='stats')return statistics()
+  if(page==='gallery')return gallery()
+  if(page==='compare')return comparison()
+}
+async function filterCity(city,k){
+  if(page!=='map'){
+    await navigate('map')
+    await go(cities[city].cases[0].letter)
+    select(null);fitMain(db.bounds)
+  }
+  filters=filters===k?layers:k
+  if(k==='D')showDeleted=true
+  updated=historic=true;mode='overlay';renderControls();paint();remember()
+}
+function statistics(){
+  const list=Object.values(cities)
+  const total=k=>list.reduce((sum,c)=>sum+c.counts[k],0)
+  el('other').innerHTML=`<h1>${tr('真实场景编辑统计','Editing Statistics')}</h1>
+    <p>${tr('净编辑来自最终写入的对象台账。点击城市或操作返回地图。','Final net edits from the retained ledger. Select a city or action to open its map.')}</p>
+    <div class="card"><div class="line"><h2>${fmt(total('E'))} ${tr('次净编辑','net edits')}</h2>
+    <span>MOVE / (MOVE + REPLACE) · ${fmt(total('M'))} / ${fmt(total('M')+total('R'))} = ${pct(total('M')/(total('M')+total('R')))}</span></div>
+    ${list.map(c=>`<div class="mt"><div class="line">${btn('open-'+c.city,'pin',title(c.city))}<strong>${fmt(c.counts.E)}</strong></div>${stack(c.counts,c.city)}</div>`).join('')}
+    <p class="mt">${tr('复杂关联另计。ADD 包含补绘，DELETE 表示移除轮廓，不能按灾损解读。','Grouped associations are separate. ADD includes missing footprints. DELETE is removal from the map, not a damage assessment.')}</p></div>
+    <div class="columns">
+    <div class="card"><h2>${tr('过程操作 · 尝试 / 成功','Process actions · attempts / success')}</h2>
+    <table><tr><th>Tool</th>${list.map(c=>'<th>'+title(c.city)+'</th>').join('')}</tr>${Object.keys(list[0].tools).map(k=>'<tr><td>'+k+'</td>'+list.map(c=>'<td>'+c.tools[k].attempts+' / '+c.tools[k].success+'</td>').join('')+'</tr>').join('')}</table></div>
+    <div class="card"><h2>${tr('状态选择 · 任务数','Commit decisions · tasks')}</h2>
+    <table><tr><th>City</th><th>CID</th><th>${tr('早期状态','Earlier')}</th><th>${tr('未提交','Uncommitted')}</th></tr>
+    ${list.map(c=>`<tr><td>${title(c.city)}</td><td>${fmt(c.tasks.cid)}</td><td>${fmt(c.tasks.earlier)}</td><td>${c.tasks.uncommitted}</td></tr>`).join('')}</table>
+    <p class="mt">${tr('统计整个运行的任务，含未保留尝试。单栋详情只链接归属任务。','Run totals include discarded attempts. Inspectors only link owned tasks.')}</p></div></div>`
+  const dist=(key,label)=>{
+    const cols=[...new Set(list.flatMap(c=>Object.keys(c[key])))].sort()
+    return `<div class="card"><h2>${label}</h2><table><tr><th>City</th>${cols.map(k=>'<th>'+k+'</th>').join('')}</tr>
+    ${list.map(c=>`<tr><td>${title(c.city)}</td>${cols.map(k=>'<td>'+fmt(c[key][k]||0)+'</td>').join('')}</tr>`).join('')}</table></div>`
+  }
+  el('other').insertAdjacentHTML('beforeend',`<div class="columns">
+    ${dist('attemptDist',tr('每项任务的编辑尝试次数','Edit attempts per task'))}
+    ${dist('commitDist',tr('提交状态分布 · — 未提交','Selected states · — no commit'))}</div>
+    <div class="card"><div class="line"><h2>${tr('净编辑空间分布','Net edit locations')}</h2>
+    ${selectMenu('distribution',Object.fromEntries(['E',...full].map(k=>[k,k==='E'?tr('全部操作','All edits'):nameOf(k)])),'E')}</div>
+    <p>${tr('颜色越深，格内操作越多。各城独立分级。','Darker cells contain more edits. Each city has its own scale.')}
+    ${offline?'':tr('点击任一方格查看对应街区。','Click a cell to visit the area.')}</p>
+    <div class="density">${list.map(c=>`<div><h3>${title(c.city)}</h3><canvas width="400" height="160" id="area${c.city}"></canvas></div>`).join('')}</div></div>`)
+  function distribution(){
+    const k=el('distribution').value
+    for(const c of list){
+      const counts=c.density.map(row=>k==='E'?Object.values(row).reduce((a,b)=>a+b):row[k])
+      const peak=Math.max(1,...counts)
+      const canvas=el('area'+c.city),ctx=canvas.getContext('2d')
+      ctx.fillStyle='#f1f5f8';ctx.fillRect(0,0,400,160)
+      ctx.fillStyle=inks[k]||'#007e6d'
+      counts.forEach((n,i)=>{
+        ctx.globalAlpha=Math.sqrt(n/peak)
+        ctx.fillRect(i%40*10,Math.floor(i/40)*10,9,9)
+      })
+      ctx.globalAlpha=1
+      const cell=e=>[Math.floor(e.offsetX/canvas.clientWidth*40),Math.floor(e.offsetY/canvas.clientHeight*16)]
+      canvas.onmousemove=e=>{const [i,j]=cell(e);canvas.title=title(c.city)+' · '+counts[j*40+i]}
+      if(!offline)canvas.onclick=async e=>{
+        const [i,j]=cell(e)
+        await navigate('map');await go(c.cases[0].letter)
+        const [l,b,r,t]=db.bounds,a=(r-l)/40,h=(t-b)/16
+        box=[l+a*i,t-h*(j+1),l+a*(i+1),t-h*j]
+        scope='box';select(null);mode='overlay'
+        filters=k==='E'?full:k;showDeleted=true;renderControls();fitMain(box,1.6)
+      }
+    }
+  }
+  el('distribution').onchange=distribution
+  distribution()
+}
+async function comparison(){
+  if(!pair.length){
+    const [one,two]=await Promise.all(['B','A'].map(l=>loadCity('auckland',l)))
+    pair=[one,two].map((d,i)=>({db:d,o:d.byId.get(d.cases[1-i].id)}))
+  }
+  if(page!=='compare')return
+  const slots=pair.map(({db:d,o},i)=>{
+    const areaChoices=offline?Object.fromEntries(Object.values(cities).flatMap(c=>c.cases.map(r=>[r.letter,title(c.city)+' · '+r.letter]))):
+      Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)]))
+    const view=Object.fromEntries([...layers].filter(k=>d.objects.some(v=>kind(v)===k)).map(k=>[k,nameOf(k)]))
+    return `<div class="card"><div class="row">${selectMenu('area'+i,areaChoices,d.root)}
+    ${selectMenu('action'+i,view,kind(o))}
+    ${selectMenu('obj'+i,Object.fromEntries(d.objects.filter(v=>kind(v)===kind(o)).map(v=>[v.id,v.id])),o.id)}</div>
+    <canvas class="compareMap mt" id="side${i}"></canvas>
+    <div class="line mt">${badge(kind(o))}<span>${o.state?'COMMIT '+o.state:'—'}</span>
+    <div class="group">${tool('less-'+i,'minus','−')+tool('more-'+i,'plus','+')+tool('jump-'+i,'focus',tr('在地图中打开','Open in map'))}</div></div>
+    ${metrics(o)}<p>${description(o)}</p><small>${o.cid||'—'} · ${o.chain||'—'}</small></div>`
+  })
+  el('other').innerHTML=`<h1>${tr('案例对照','Case Comparison')}</h1><p>${tr('在地图中将两栋建筑加入对照，或按编号选择。','Pin two buildings from the map or select by ID.')}</p>
+    <div class="filters">${[['AM','ADD / MOVE'],['MR','MOVE / REPLACE'],['DU','DELETE / '+nameOf('U')],['AU','ADD / '+nameOf('U')],['steps',tr('直接提交 / 多步修订','Direct / multi-step')]].map(([k,v])=>btn('preset-'+k,'',v,'outline')).join('')}
+    <label><input type="checkbox" id="sync" ${sync?'checked':''}> ${tr('同步地面比例','Match ground scale')}</label></div>
+    <div class="columns">${slots.join('')}</div>`
+  el('sync').onchange=e=>{sync=e.target.checked;compareZoom=[1,1];paint()}
+  for(const i of [0,1]){
+    el('area'+i).onchange=async e=>{
+      const v=e.target.value,c=offline?Object.keys(cities).find(k=>cities[k].cases.some(r=>r.letter===v)):v
+      const d=await loadCity(c,v)
+      pair[i]={db:d,o:d.byId.get((d.cases.find(r=>r.letter===v)||d.cases[0]).id)}
+      await comparison()
+    }
+    el('action'+i).onchange=e=>{pair[i].o=pair[i].db.objects.find(o=>kind(o)===e.target.value);comparison()}
+    el('obj'+i).onchange=e=>{pair[i].o=pair[i].db.byId.get(e.target.value);comparison()}
+    el('side'+i).onwheel=e=>{e.preventDefault();zoomCompare(i,e.deltaY<0?1.18:1/1.18)}
+  }
+  paint()
+}
+function drawCompare(){
+  if(!el('side0'))return
+  const z=pair.map(({o},i)=>fit(o.bounds,el('side'+i).clientWidth,el('side'+i).clientHeight).z)
+  pair.forEach(({db:d,o},i)=>localView(el('side'+i),d,o,'overlay',compareZoom[i]*(sync?Math.min(...z)/z[i]:1)))
+}
+function zoomCompare(i,factor){
+  compareZoom[i]=clamp(compareZoom[i]*factor,.2,6)
+  if(sync)compareZoom[1-i]=compareZoom[i]
+  paint()
+}
+async function pageAction(task,k){
+  if(task==='open'){
+    await navigate('map');await go(cities[k].cases[0].letter);return action('all')
+  }
+  if(task==='more'||task==='less')return zoomCompare(+k,task==='more'?1.25:.8)
+  if(task==='preset'){
+    if(k==='steps'){
+      pair=await Promise.all(['direct','multi'].map(async key=>{
+        const d=await loadCity('auckland',key)
+        return {db:d,o:d.byId.get(d.guides[key])}
+      }))
+      compareZoom=[1,1];return comparison()
+    }
+    pair=await Promise.all([...k].map(async code=>{
+      const l=({A:'A',M:'B',D:'E',R:'replace',U:'direct'})[code]
+      const city=l==='E'?'lahaina':'auckland',d=await loadCity(city,l)
+      const seed=d.cases.find(c=>c.letter===l)
+      if(!seed)return {db:d,o:d.byId.get(d.guides[l])}
+      const [x,y]=center(seed.bbox)
+      const distance=o=>Math.hypot(o.owner[0]-x,o.owner[1]-y)
+      return {db:d,o:seed.code===code?d.byId.get(seed.id):d.objects.filter(o=>o.code===code).sort((a,b)=>distance(a)-distance(b))[0]}
+    }))
+    if(!pair.every(p=>p.o)){pair=[];notify(tr('裁片内无此类型','Type unavailable in crop'),2000)}
+    compareZoom=[1,1];return comparison()
+  }
+  if(task==='jump'){
+    const p=pair[k]
+    await navigate('map');await go(offline?p.db.root:p.db.cases[0].letter)
+    mode='overlay';select(p.o);renderControls();fitMain(p.o.bounds,3.5);return
+  }
+  if(task==='case')return openCase(k)
+  if(task==='pair')return navigate('compare')
+}
+init().catch(failure)
+</script>
+</body>
+</html>
