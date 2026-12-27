@@ -25,13 +25,21 @@ Look at the small step on the **right edge** of the roof. Moving the yellow outl
 
 [Replay this edit ↗][auckland] &nbsp; · &nbsp; [See a reversal ↗][revert]
 
-## Austin · A missing footprint by the water
+## Santa Clarita · Adding a missing footprint
 
-[![Eight views of a waterfront roof in Austin. The historical map has no outline here. MapEdit traces the roof in turquoise, and the last panel shows the ground truth in white.](assets/austin.jpg)][austin]
+[![Eight views of the red roof in Santa Clarita. The historical map omits the building. MapEdit outlines it in turquoise, with the white reference outline in the last panel.](assets/santa-clarita.jpg)][santa-clarita]
 
-The long roof beside the water is visible in the imagery but missing from the historical map. MapEdit recovers the footprint. Compare the angled ends of its outline with the white ground truth in the last panel.
+The historical map leaves the **red roof in the center** unmarked. MapEdit adds the building and captures the narrow notch on the left. The notch tapers to a point in the prediction and has square corners in the ground truth.
 
-[Explore all eight views ↗][austin] &nbsp; · &nbsp; [Browse 20 cases, including failures ↗][gallery]
+[Compare all eight views in Santa Clarita ↗][santa-clarita]
+
+## Austin · Correcting a misplaced footprint
+
+[![Eight views of a brown roof in Austin. The historical footprint misses the upper-left wing. The MapEdit and ground-truth panels show the corrected extent.](assets/austin.jpg)][austin]
+
+The yellow outline sits too far down and to the right, missing the **upper-left wing** of the house. MapEdit recovers that wing, though the small recesses along the lower edge still differ from the reference.
+
+[Compare all eight views in Austin ↗][austin] &nbsp; · &nbsp; [Browse 20 cases, including failures ↗][gallery]
 
 ## Explore six cities
 
@@ -55,7 +63,7 @@ Open `http://127.0.0.1:8767/#en=1` in a browser. Use the language switch for Chi
 
 ### Imagery and map credits
 
-The Auckland views combine © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) with imagery from [LINZ / Auckland Council](https://data.linz.govt.nz/layer/121752/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Austin comparison uses City of Austin imagery from MC-BU Spatial v1. We cropped the imagery and overlaid building outlines for display. See [data sources and reuse terms](docs/ATTRIBUTION.txt) for all six cities.
+The Auckland views combine © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) with imagery from [LINZ / Auckland Council](https://data.linz.govt.nz/layer/121752/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MC-BU Spatial v1 comparisons use LARIAC7 winter 2023 imagery for Santa Clarita and City of Austin AerialMosaics 2023 for Austin. We cropped the imagery and overlaid building outlines for display. See [data sources and reuse terms](docs/ATTRIBUTION.txt) for all six cities.
 
 [demo]: https://yyyyll0ss.github.io/MapEdit/#case=B&en=1
 [auckland]: https://yyyyll0ss.github.io/MapEdit/#case=early&en=1
@@ -64,4 +72,5 @@ The Auckland views combine © [OpenStreetMap contributors](https://www.openstree
 [lahaina]: https://yyyyll0ss.github.io/MapEdit/#case=E&en=1
 [compare]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1
 [gallery]: https://yyyyll0ss.github.io/MapEdit/#page=gallery&en=1
-[austin]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1&view=%7B%22city%22%3A%22austin%22%2C%22mode%22%3A%22grid%22%2C%22cam%22%3A%7B%22x%22%3A603203.125%2C%22y%22%3A3355515.25%2C%22z%22%3A4.45%7D%2C%22split%22%3A0.5%2C%22left%22%3A4%2C%22right%22%3A5%2C%22gt%22%3Afalse%2C%22width%22%3A4%2C%22choice%22%3A%22x5%22%2C%22inspect%22%3A%7B%22tile%22%3A%22x1963_y10922%22%2C%22layer%22%3A6%2C%22index%22%3A1%7D%7D
+[santa-clarita]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1&view=%7B%22city%22%3A%22santa_clarita%22%2C%22mode%22%3A%22grid%22%2C%22cam%22%3A%7B%22x%22%3A355944.75%2C%22y%22%3A3814069.75%2C%22z%22%3A1.78%7D%2C%22split%22%3A0.5%2C%22left%22%3A0%2C%22right%22%3A5%2C%22width%22%3A3.75%2C%22inspect%22%3A%7B%22tile%22%3A%22x1158_y12415%22%2C%22layer%22%3A6%2C%22index%22%3A3%7D%7D
+[austin]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1&view=%7B%22city%22%3A%22austin%22%2C%22mode%22%3A%22grid%22%2C%22cam%22%3A%7B%22x%22%3A603618.0313%2C%22y%22%3A3356045.75%2C%22z%22%3A4.05%7D%2C%22split%22%3A0.5%2C%22left%22%3A0%2C%22right%22%3A5%2C%22width%22%3A3.75%2C%22inspect%22%3A%7B%22tile%22%3A%22x1964_y10924%22%2C%22layer%22%3A6%2C%22index%22%3A0%7D%7D
