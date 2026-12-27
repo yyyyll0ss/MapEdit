@@ -25,13 +25,13 @@ Look at the small step on the **right edge** of the roof. Moving the yellow outl
 
 [Replay this edit ↗][auckland] &nbsp; · &nbsp; [See a reversal ↗][revert]
 
-## Austin · One building or two?
+## Austin · A missing footprint by the water
 
-[![The same Austin roofs in aerial imagery, the historical map, HiSup, ACPV-Net, BCE-Net, CMPANet, MapEdit and ground truth.](assets/austin.jpg)][austin]
+[![Eight views of a waterfront roof in Austin. The historical map has no outline here. MapEdit traces the roof in turquoise, and the last panel shows the ground truth in white.](assets/austin.jpg)][austin]
 
-Follow the gap between the house and the smaller roof to its right. ACPV-Net joins them in one polygon. MapEdit draws two separate footprints, as the reference map does. The smaller outline still differs along its lower edge.
+The long roof beside the water is visible in the imagery but missing from the historical map. MapEdit recovers the footprint. Compare the angled ends of its outline with the white ground truth in the last panel.
 
-[Compare these buildings ↗][austin] &nbsp; · &nbsp; [Browse 20 cases, including failures ↗][gallery]
+[Explore all eight views ↗][austin] &nbsp; · &nbsp; [Browse 20 cases, including failures ↗][gallery]
 
 ## Explore six cities
 
@@ -64,4 +64,4 @@ The Auckland views combine © [OpenStreetMap contributors](https://www.openstree
 [lahaina]: https://yyyyll0ss.github.io/MapEdit/#case=E&en=1
 [compare]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1
 [gallery]: https://yyyyll0ss.github.io/MapEdit/#page=gallery&en=1
-[austin]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1&view=%7B%22city%22%3A%22austin%22%2C%22mode%22%3A%22swipe%22%2C%22cam%22%3A%7B%22x%22%3A603264.75%2C%22y%22%3A3355718.4%2C%22z%22%3A10%7D%2C%22split%22%3A0.5%2C%22left%22%3A2%2C%22right%22%3A5%2C%22gt%22%3Atrue%2C%22choice%22%3A%22x1%22%2C%22inspect%22%3A%7B%22tile%22%3A%22x1963_y10923%22%2C%22layer%22%3A2%2C%22index%22%3A17%7D%7D
+[austin]: https://yyyyll0ss.github.io/MapEdit/#page=cross&en=1&view=%7B%22city%22%3A%22austin%22%2C%22mode%22%3A%22grid%22%2C%22cam%22%3A%7B%22x%22%3A603203.125%2C%22y%22%3A3355515.25%2C%22z%22%3A4.45%7D%2C%22split%22%3A0.5%2C%22left%22%3A4%2C%22right%22%3A5%2C%22gt%22%3Afalse%2C%22width%22%3A4%2C%22choice%22%3A%22x5%22%2C%22inspect%22%3A%7B%22tile%22%3A%22x1963_y10922%22%2C%22layer%22%3A6%2C%22index%22%3A1%7D%7D
