@@ -26,7 +26,10 @@ nav button.active{color:var(--green);font-weight:700}
 nav button.active:after{content:"";height:3px;background:var(--green);position:absolute;bottom:-1px;left:0;right:0;border-radius:3px}
 .tools{margin-left:auto;gap:3px}
 .tools button{padding:7px;color:#405567}
-.tools button:nth-child(3){border-left-color:var(--line);border-radius:0;margin-left:5px;padding-left:13px}
+.tools button[data-act=lang]{border-left-color:var(--line);border-radius:0;margin-left:5px;padding-left:13px}
+.tools .restoreView{background:var(--tint);color:var(--green);font-size:13px;flex:none}
+nav button{flex:none}
+nav .compact{display:none}
 main{flex:1;min-height:0}
 :is(#explore,#visual){display:flex;flex-direction:column;padding:0 16px;gap:0}
 :is(#toolbar,#crossBar),:is(#legend,#methods),.line{justify-content:space-between;gap:10px}
@@ -163,7 +166,7 @@ body.clean :is(#atlas,#arena){border-radius:0}
 @media(max-width:850px){
 header{height:86px;flex-wrap:wrap;gap:0;padding:4px 10px 0}.brand{font-size:20px}.brand svg{width:28px;height:28px}nav{height:39px;order:3;width:100%;justify-content:space-between}nav button{padding:0 5px;font-size:12px}
 :is(#explore,#visual){padding:0 6px}:is(#toolbar,#crossBar){min-height:52px;gap:8px}:is(#toolbar,#crossBar) .group{gap:4px}:is(#toolbar,#crossBar) .outline{padding:6px}
-:is(#toolbar,#crossBar) #modes{order:-1}:is(#toolbar,#crossBar) #modes svg{display:none}:is(#toolbar,#crossBar) .segments button{padding:5px 7px}#tour{max-width:125px}
+:is(#toolbar,#crossBar) #modes svg{display:none}:is(#toolbar,#crossBar) .segments button{padding:5px 7px}#tour{max-width:125px}
 :is(#workspace,#crossBody){flex-direction:column;gap:5px}:is(#atlas,#arena){min-height:0}aside{width:100%;max-height:37dvh;flex:none}:is(#legend,#methods){min-height:46px}
 #fold{width:28px}:is(#mapTools,#xTools){left:9px;top:53px;gap:4px}:is(#mapTools,#xTools) button{width:31px;height:31px}.tag{top:9px;font-size:11px;padding:5px 7px}:is(#leftTag,#leftLabel){left:8px}:is(#rightTag,#rightLabel){right:8px}
 :is(#credit,#xCredit){font-size:9px;max-width:58%}:is(#scale,#xScale){left:7px;bottom:6px;font-size:10px}
@@ -214,7 +217,7 @@ body.clean #visual #methods,body.clean #crossBar,body.clean #xLayers{display:non
 .cards h2{font-size:16px;margin:3px 0 6px}
 .cards p{flex:1;margin-bottom:13px}
 .cards button{font-size:13px;color:var(--green)}
-@media(max-width:1320px){#crossBar,#methods,.methodSelect select{font-size:12px}#crossBar button,#methods button{padding:7px}#lhs,#rhs{width:114px}#xTour{max-width:126px}#methods .group{gap:3px}}
+@media(max-width:1460px){#crossBar,#methods,.methodSelect select{font-size:12px}#crossBar button,#methods button{padding:7px}#lhs,#rhs{width:114px}#xTour{max-width:126px}#methods .group{gap:3px}}
 @media(max-width:850px){#panes.eight{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}#crossBar,#methods{scrollbar-width:none}.paneTitle{font-size:11px;padding:4px 6px;top:5px;left:5px}#xKey{bottom:39px;font-size:10px;gap:5px;white-space:normal;width:max-content;max-width:96%}#inspect .inspectorGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#inspect .inspectorGrid button{font-size:10px}#inspect .inspectorGrid canvas{height:70px}#xLayers{top:26px;left:46px;max-height:85%}#inspect small{font-size:10px}}
 @media(max-height:590px){#panes.eight{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
 
@@ -228,6 +231,10 @@ body.clean :is(#legend,#fold,#layers){display:none}
 .density canvas{width:100%;aspect-ratio:2.5;cursor:crosshair;touch-action:pan-y}
 @media(max-width:850px){.density{grid-template-columns:1fr}#osmKey{bottom:45px;width:max-content}#panel .cap{letter-spacing:0}#methods .group{gap:2px}}
 @media(max-width:1420px){#scene{display:none}#toolbar .segments button{padding:6px 7px}}
+@media(max-width:1240px){nav{overflow-x:auto;scrollbar-width:none}.tools{flex:none}}
+@media(max-width:1100px) and (min-width:851px),(max-width:600px){nav button span{display:none}nav .compact{display:inline}}
+@media(max-width:1170px) and (min-width:851px),(max-width:442px){.restoreView span{display:none}}
+@media(max-width:360px){header{padding-inline:5px}.tools{gap:0}.brand small{display:none}}
 
 </style>
 </head>
@@ -631,7 +638,7 @@ function paint(){
 function clampCam(){
   if(!db)return
   const c=el('map'),[l,b,r,t]=db.bounds
-  const min=Math.min(c.clientWidth/(r-l),c.clientHeight/(t-b))
+  const min=Math.min(c.clientWidth/(mode==='pair'?2:1)/(r-l),c.clientHeight/(t-b))
   cam.z=clamp(cam.z,min*.98,65)
   cam.x=clamp(cam.x,l,r);cam.y=clamp(cam.y,b,t)
 }
@@ -643,7 +650,7 @@ function zoomAt(amount,x=el('map').clientWidth/2,y=el('map').clientHeight/2){
   clampCam();paint();remember()
 }
 function fitMain(bounds,pad=1){
-  cam=fit(bounds,el('map').clientWidth,el('map').clientHeight,pad)
+  cam=fit(bounds,el('map').clientWidth/(mode==='pair'?2:1),el('map').clientHeight,pad)
   clampCam();paint();remember()
 }
 function setSplit(v){
@@ -795,8 +802,12 @@ function failure(err){
 function header(){
   document.documentElement.lang=english?'en':'zh-CN'
   const nav={map:tr('真实场景探索','Real-World Explorer'),cross:tr('跨城市对比','Cross-City Comparison'),stats:tr('编辑行为统计','Editing Statistics'),gallery:tr('典型案例','Case Gallery')}
-  el('nav').innerHTML=Object.entries(nav).map(([p,t])=>btn('nav-'+p,p==='cross'?'globe':p==='gallery'?'compare':p,t,(page===p||page==='compare'&&p==='gallery')?'active':'')).join('')
-  el('tools').innerHTML=btn('info','info','<span class="hideSmall">'+tr('数据说明','Data')+'</span>','',tr('数据说明','Data'))+
+  const short={map:tr('地图','Map'),cross:tr('跨城对比','Compare'),stats:tr('统计','Stats'),gallery:tr('案例','Cases')}
+  el('nav').innerHTML=Object.entries(nav).map(([p,t])=>btn('nav-'+p,p==='cross'?'globe':p==='gallery'?'compare':p,
+    `<span>${t}</span><span class="compact">${short[p]}</span>`,(page===p||page==='compare'&&p==='gallery')?'active':'',t)).join('')
+  const resetTitle=tr('重置视图','Reset view')
+  const reset=['map','cross'].includes(page)?btn('recenter','reset','<span>'+resetTitle+'</span>','restoreView',resetTitle+' (R)'):''
+  el('tools').innerHTML=reset+btn('info','info','<span class="hideSmall">'+tr('数据说明','Data')+'</span>','',tr('数据说明','Data'))+
     tool('help','help',tr('使用帮助','Help'))+btn('lang','globe',tr('EN','中文'))+tool('full','full',tr('全屏','Full screen'))
 }
 function tourOptions(){
@@ -1170,7 +1181,8 @@ async function action(a){
       modal('MapEdit · V4',`<p>Interactive Map Editing &amp; Visual Comparison Explorer</p><p>${tr('冻结运行 20261223_1646，论文第五版沿用第四版案例。历史快照为 2023-01-01 UTC。按原始投影叠加，深色遮罩为排除区域。','Run 20261223_1646 · Layout v5 uses v4 windows. OSM snapshot 2023-01-01 UTC. Native projections. Shaded areas excluded.')}</p>
         <p>© OpenStreetMap contributors · ODbL 1.0<br>${Object.values(cities).map(s=>title(s.city)+' · '+s.date+'<br>'+s.credit).join('<br>')}</p>
         <p>${tr('影像经过裁切、重采样、压缩和矢量叠加。OSM 三城无独立真值，新增可能来自漏绘，移除不代表真实损毁。','Imagery cropped, resampled, compressed and overlaid. No independent reference for these OSM scenes. Additions may be omissions. Removal does not establish damage.')}</p>
-        <p>MC-BU · test_crosscity · P8-A4 · MapEdit-EditRequiredRegions-v1</p><p><a href="./ATTRIBUTION.txt" target="_blank" rel="noopener">数据来源与署名 / Data credits</a></p>`);break
+        <p>MC-BU · test_crosscity · P8-A4 · MapEdit-EditRequiredRegions-v1</p><p><a href="./ATTRIBUTION.txt" target="_blank" rel="noopener">数据来源与署名 / Data credits</a></p>
+        <p>${offline?tr('当前演示包含 11 个真实场景窗口和 21 个跨城图块。编辑统计覆盖完整研究区。请用案例导览切换位置。','This demo includes 11 local windows and 21 cross-city chips. Edit totals cover the full study areas. Use the guided tour to switch locations.'):tr('点击城市旁的「查看全区」浏览当前城市的实验覆盖范围。按 R 返回案例。','Select Study area beside the city to browse its full coverage. Press R to return to the example.')}</p>`);break
     case 'help':
       modal(tr('使用帮助','Controls'),'<p>'+tr('按住 H / M / G 查看历史、更新或跨城 GT。S 交换，R 重置，F 全屏。','Hold H / M / G for history, MapEdit or cross-city GT. S swaps, R resets, F opens full screen.')+'</p>'+'<p>'+tr('拖动分隔线，双击居中。聚焦分隔线后可用方向键微调。点击左右地图标签查看完整一侧。滚轮或双指缩放，拖动平移，按住空格查看原图。','Drag the divider or use arrow keys. Double-click to center it. Click side labels for a single map. Scroll or pinch to zoom. Hold Space for imagery.')+'</p><p>'+tr('点选建筑后按住还原，仅暂时改变选中对象。M0、M1 等为任务快照，✓ 标出提交状态，终态地图为拼接结果。按 Esc 取消选择或退出简洁视图。','Select a footprint and hold Restore for a temporary local preview. M0, M1 etc. are saved task states. ✓ marks COMMIT. Final map uses assembled geometry. Escape clears selection or exits clean view.')+'</p><p>'+tr('工具栏可横向滑动。手机点右侧箭头可收起面板。','Scroll toolbars sideways. The arrow collapses the panel.')+'</p>');break
     case 'close':el('dialog').close();break
@@ -1189,8 +1201,14 @@ async function action(a){
     case 'in':zoomAt(1.4);break
     case 'out':zoomAt(1/1.4);break
     case 'focus':if(selected)fitMain(selected.bounds,2.8);else notify(tr('请先点选建筑','Select a building'),1500);break
-    case 'all':select(null);scope='city';box=null;overview();fitMain(db.bounds,1.01);break
-    case 'home':split=.5;swap=false;mode='swipe';return go(letter)
+    case 'all':
+      boxMode=false;scope='city';box=null;select(null);renderControls()
+      fitMain(db.bounds,1.01);break
+    case 'recenter':return page==='cross'?xAction('reset'):action('home')
+    case 'home':
+      document.body.classList.remove('clean')
+      el('layers').hidden=true;resetPeek()
+      split=.5;swap=false;mode='swipe';return go(letter)
     case 'prev':case 'next':{
       const keys=Object.keys(tourOptions())
       return go(keys[(keys.indexOf(letter)+(task==='next'?1:-1)+keys.length)%keys.length])
@@ -1287,6 +1305,7 @@ async function init(){
   const key=q.get('case')
   const ok=key&&([...('ABCDEF')].includes(key)||Object.hasOwn(guides(),key))
   await go(ok?key:'B',ok&&q.has('cam')?q:null)
+  if(q.get('area')==='1'&&!q.has('page')&&!q.has('cam'))await action('all')
   if(q.get('page')==='cross')await navigate('cross',q)
   else if(['stats','gallery'].includes(q.get('page')))await navigate(q.get('page'))
 }
@@ -1691,7 +1710,7 @@ function drawCross(){
   }
   xc.waiting=missing
   el('xNote').textContent=peek!==null?namesX(peek):xc.selecting?tr('拖动框选街区','Drag a neighborhood box'):
-    missing?tr('正在加载图层…','Loading layers…'):empty?tr('测试范围外 · 点击重置','Outside test coverage · reset'):
+    missing?tr('正在加载图层…','Loading layers…'):empty?(offline?tr('精选图块之外 · 按 R 复位','Outside selected chips · press R'):tr('测试范围外 · 按 R 复位','Outside test coverage · press R')):
     coarse&&['instance','links'].includes(xc.err)?tr('放大后显示实例匹配','Zoom in to see instance matches'):
     coarse?tr('概览 · 点击街区放大','Overview · select a neighborhood'):''
 }
@@ -1844,6 +1863,7 @@ function setPair(left,right,lock=false){
 }
 function xControls(){
   const m=xc.mode
+  const extent=offline?tr('精选图块','Selected chips'):tr('查看全区','Study area')
   const methodsMenu=Object.fromEntries(methods.map((s,i)=>[i,s]))
   const pair=`<div class="group methodSelect">
     ${selectMenu('lhs',methodsMenu,xc.left)}
@@ -1852,6 +1872,7 @@ function xControls(){
     ${xTool('lock',xc.lock?'lock':'unlock',tr('锁定右侧 MapEdit','Lock MapEdit'),xc.lock)}</div>`
   const tour=Object.fromEntries(regionCases.filter(r=>r.city===xc.city).map((r,i)=>[r.id,String(i+1).padStart(2,'0')+' · '+caseName(r.type)]))
   el('crossBar').innerHTML=`<div class="group"><label class="picker">${icon('pin')}${selectMenu('region',regions,xc.city)}</label>
+    ${xButton('all','map',extent,'outline')}
     ${selectMenu('xTour',{'-':tr('街区导览','Locations'),...tour},xc.choice||'-')}</div>
     ${m==='grid'?'':pair}
     <div class="segments">${Object.entries(xModes()).map(([k,v])=>xButton('mode:'+k,k==='grid'?'grid':null,v,m===k?'active':'')).join('')}</div>
@@ -1869,13 +1890,13 @@ function xControls(){
     el(id).innerHTML=`<i class="swatch ${i===0?'h':''}" style="--c:${xColor(i)}"></i> ${namesX(i)}`
   }
   el('xTools').innerHTML=`<div>${xTool('in','plus',tr('放大','Zoom in'))}${xTool('out','minus',tr('缩小','Zoom out'))}</div>
-    <div>${xTool('reset','home',tr('恢复街区','Home'))}${xTool('all','map',tr('查看整个测试区','View study area'))}
+    <div>${xTool('reset','home',tr('重置视图','Reset view'))}${xTool('all','map',extent)}
     ${xTool('regionBox','region',tr('框选街区','Select area'),xc.selecting||!!xc.box)}</div>
     <div>${xTool('layers','adjust',tr('图层设置','Layer settings'))}${xTool('clean','full',tr('简洁模式','Clean view'))}</div>`
   el('xTools').hidden=m==='grid'
   const methodBar=methods.map((name,i)=>xButton('method:'+i,'',name,'method '+(i===xc.left?'onLeft':i===xc.right?'onRight':''))).join('')
   el('methods').innerHTML=`<div class="group">${m==='grid'?xButton('mode:swipe','prev',tr('返回卷帘','Back to swipe'),'outline')+
-    xButton('all','map',tr('全域','Region'),'outline')+xButton('reset','home',tr('街区','Home'),'outline')+
+    xButton('all','map',extent,'outline')+xButton('reset','home',tr('重置','Reset'),'outline')+
     xButton('hide','image',tr('隐藏轮廓','Hide layers'),peek===blank?'active':''):methodBar}</div>
     <div class="group">${xButton('gt','overlay',tr('显示 GT','Show GT'),xc.gt?'active':'')}
     ${m==='grid'?'':xButton('lens','lens',tr('GT 透镜','GT lens'),xc.lens?'active':'')}
@@ -1959,7 +1980,12 @@ async function openCross(params){
       return
     }
   }
-  if(!xc.index)return switchRegion(xc.city)
+  if(!xc.index){
+    const region=params?.get('region')
+    await switchRegion(Object.hasOwn(regions,region)?region:xc.city)
+    if(params?.get('area')==='1'&&page==='cross')await xAction('all')
+    return
+  }
   xRefresh()
 }
 async function switchRegion(city,restore=null){
@@ -2041,8 +2067,27 @@ async function xAction(a){
     case 'in':xZoom(1.4);return
     case 'out':xZoom(1/1.4);return
     case 'focus':if(xc.inspect)xFit(footprintBox(xc.inspect),3.2);return
-    case 'all':xFit(xc.index.bounds);return
-    case 'reset':return switchRegion(xc.city)
+    case 'all':
+      if(!xc.index)return
+      xc.focusOnly=false;xc.selecting=false;xc.box=null;xc.fixed=null
+      xRefresh();xFit(xc.index.bounds,1.04);return
+    case 'reset':{
+      if(!xc.index)return
+      document.body.classList.remove('clean')
+      el('xLayers').hidden=true;resetPeek()
+      if(xc.choice)return openCase(xc.choice)
+      if(xc.mode==='grid'&&xc.inspect){
+        const bounds=footprintBox(xc.inspect)
+        if(bounds){
+          Object.assign(xc,{solo:null,box:null,selecting:false,focusOnly:false,fixed:null})
+          xRefresh()
+          const c=xCanvases()[0]
+          xc.cam=fit(bounds,c.clientWidth*.78,Math.max(1,c.clientHeight-78),1.1)
+          xStay();return
+        }
+      }
+      return switchRegion(xc.city)
+    }
     case 'layers':el('xLayers').hidden=!el('xLayers').hidden;return
     case 'regionBox':
       if(xc.box)xc.box=null

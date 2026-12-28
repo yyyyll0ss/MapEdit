@@ -43,6 +43,8 @@ The yellow outline sits too far down and to the right, missing the **upper-left 
 
 ## Explore six cities
 
+The public demo covers **11 local windows** and **21 cross-city tiles**. The edit totals cover the full study areas. Choose **Reset view** or press <kbd>R</kbd> to return to the example after zooming. Use the case gallery to move between locations.
+
 [**Map edits**][demo] &nbsp; · &nbsp; [Auckland][demo] · [Christchurch][christchurch] · [Lahaina][lahaina]
 
 Drag the divider to inspect a move, an addition or a removal. Hold <kbd>Space</kbd> to see the imagery alone.
