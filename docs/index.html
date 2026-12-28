@@ -39,9 +39,14 @@ main{flex:1;min-height:0}
 .bar{gap:5px}
 select,.outline{background:white;border:1px solid #d6e0e6;min-height:35px}
 select{padding:6px 9px}
-#city{font-weight:650;font-size:15px}
-.picker{display:flex;align-items:center;border-radius:8px;border:1px solid #cedbdc;padding-left:11px;background:white;color:var(--green)}
-.picker select{border:none;color:var(--ink);max-width:165px;padding-left:5px}
+.citySwitch{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #a6d3ca;background:white;border-radius:10px;box-shadow:0 1px 3px #0c514412}
+.citySwitch>span{display:flex;align-items:center;gap:5px;color:#096a5e;padding:0 9px 0 6px;font-size:12px;white-space:nowrap}
+:is(#toolbar,#crossBar) .citySwitch button{flex:auto;min-height:32px;padding:5px 11px;font-size:13px;font-weight:650;color:#354e5d}
+:is(#toolbar,#crossBar) .citySwitch button:hover{background:var(--tint);color:var(--green)}
+:is(#toolbar,#crossBar) .citySwitch button[aria-pressed=true]{background:var(--green);color:white}
+.citySwitch button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+:is(#toolbar,#crossBar)>.mapOptions{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;gap:10px;overflow-x:auto;scrollbar-width:thin}
+.mapOptions>*{flex:none}
 #tour{max-width:190px}
 #scene{color:var(--sub);font-size:13px;padding:0 6px}
 .sep{width:1px;height:22px;background:var(--line);margin:0 5px}
@@ -230,7 +235,36 @@ body.clean :is(#legend,#fold,#layers){display:none}
 .density{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:14px 0}
 .density canvas{width:100%;aspect-ratio:2.5;cursor:crosshair;touch-action:pan-y}
 @media(max-width:850px){.density{grid-template-columns:1fr}#osmKey{bottom:45px;width:max-content}#panel .cap{letter-spacing:0}#methods .group{gap:2px}}
-@media(max-width:1420px){#scene{display:none}#toolbar .segments button{padding:6px 7px}}
+@media(max-width:1640px){#scene{display:none}}
+@media(max-width:1560px){
+  :is(#toolbar,#crossBar) .citySwitch button{padding-inline:8px}
+  #toolbar .segments button{padding:6px 7px}
+  #toolbar .mapOptions .group{gap:4px}
+  #toolbar .mapOptions .group button{padding-inline:6px}
+  #toolbar #tour{max-width:145px}
+}
+@media(min-width:851px) and (max-width:1680px){
+  #crossBar .mapOptions:has(.methodSelect) [data-x=all]{display:none}
+  #crossBar .mapOptions{gap:5px;font-size:12px}
+  #crossBar .mapOptions button{padding-inline:5px}
+  #crossBar :is(#lhs,#rhs,#xTour){width:108px;font-size:12px}
+}
+@media(min-width:851px) and (max-width:1340px){
+  #modes svg,#region b{display:none}
+}
+@media(min-width:851px) and (max-width:1240px){
+  #city b{display:none}
+}
+@media(max-width:850px){
+  :is(#toolbar,#crossBar){flex-direction:column;align-items:stretch;gap:4px;padding:5px 0 6px}
+  :is(#toolbar,#crossBar)>.mapOptions{flex:none;gap:7px;scrollbar-width:none}
+  :is(#toolbar,#crossBar) .citySwitch button{font-size:12px;padding:6px 4px;min-height:34px}
+  .citySwitch>span{padding-inline:4px;gap:3px}
+}
+@media(max-width:850px) and (min-height:591px){
+  :is(#workspace,#crossBody) aside{max-height:calc(37dvh - 43px)}
+}
+@media(max-width:380px){.citySwitch b{display:none}}
 @media(max-width:1240px){nav{overflow-x:auto;scrollbar-width:none}.tools{flex:none}}
 @media(max-width:1100px) and (min-width:851px),(max-width:600px){nav button span{display:none}nav .compact{display:inline}}
 @media(max-width:1170px) and (min-width:851px),(max-width:442px){.restoreView span{display:none}}
@@ -835,6 +869,22 @@ function header(){
   el('tools').innerHTML=reset+btn('info','info','<span class="hideSmall">'+tr('数据说明','Data')+'</span>','',tr('数据说明','Data'))+
     tool('help','help',tr('使用帮助','Help'))+btn('lang','globe',tr('EN','中文'))+tool('full','full',tr('全屏','Full screen'))
 }
+function citySwitch(id,places,active){
+  const label=tr('切换城市','Switch city')
+  return `<div class="citySwitch" id="${id}" role="group" aria-label="${label}">
+    <span aria-hidden="true">${icon('pin')}<b>${label}</b></span>
+    ${Object.entries(places).map(([key,name])=>`<button type="button" data-place="${key}" aria-pressed="${key===active}">${name}</button>`).join('')}
+  </div>`
+}
+function bindCitySwitch(id,change){
+  const group=el(id)
+  group.onclick=async e=>{
+    const button=e.target.closest('[data-place]')
+    if(!button||button.getAttribute('aria-pressed')==='true')return
+    await change(button.dataset.place)
+    if(e.detail===0&&document.activeElement===document.body)el(id).querySelector('[aria-pressed="true"]').focus()
+  }
+}
 function tourOptions(){
   const out={}
   for(const c of Object.values(cities))for(const item of c.cases)out[item.letter]=item.letter+' · '+title(c.city)+' / '+nameOf(item.code)
@@ -844,16 +894,16 @@ function tourOptions(){
 function renderControls(){
   const {grid,...modes}=xModes()
   const all=windowsOnly?tr('案例全景','Full crop'):tr('查看全区','Study area')
-  el('toolbar').innerHTML=`<div class="group">
-    <label class="picker">${icon('pin')}<select aria-label="City" id="city">${opts(Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)])),db.city)}</select></label>
+  el('toolbar').innerHTML=`${citySwitch('city',Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)])),db.city)}
+    <div class="mapOptions"><div class="group">
     <span id="scene">${names()[db.city]}</span>
     ${btn('all','map',all,'outline')}</div>
     <div class="segments" id="modes">${Object.entries(modes).map(([k,v])=>btn('mode-'+k,k,v,k===mode?'active':'')).join('')}</div>
     <div class="group">${tool('prev','prev',tr('上一案例','Previous case'),'outline')}
     <select aria-label="Guided Tour" id="tour">${opts(tourOptions(),letter)}</select>
     ${tool('next','next',tr('下一案例','Next case'),'outline')}<i class="sep"></i>
-    ${tool('share','link',tr('保存当前视图','Bookmark'))}${tool('export','download',tr('导出','Export'))}</div>`
-  el('city').onchange=e=>go(cities[e.target.value].cases[0].letter,null,!windowsOnly).catch(failure)
+    ${tool('share','link',tr('保存当前视图','Bookmark'))}${tool('export','download',tr('导出','Export'))}</div></div>`
+  bindCitySwitch('city',key=>go(cities[key].cases[0].letter,null,!windowsOnly))
   el('tour').onchange=e=>{if(e.target.value)go(e.target.value).catch(failure)}
   el('divider').innerHTML='<span>'+icon('arrows',24)+'</span>'
   const left=`${swatch('H')} Historical OSM`,right=`<i class="swatch" style="--c:#35ddba"></i> MapEdit ${tr('更新地图','Updated')}`
@@ -1890,13 +1940,14 @@ function xControls(){
     ${selectMenu('rhs',methodsMenu,xc.right)}
     ${xTool('lock',xc.lock?'lock':'unlock',tr('锁定右侧 MapEdit','Lock MapEdit'),xc.lock)}</div>`
   const tour=Object.fromEntries(regionCases.filter(r=>r.city===xc.city).map((r,i)=>[r.id,String(i+1).padStart(2,'0')+' · '+caseName(r.type)]))
-  el('crossBar').innerHTML=`<div class="group"><label class="picker">${icon('pin')}${selectMenu('region',regions,xc.city)}</label>
+  el('crossBar').innerHTML=`${citySwitch('region',regions,xc.city)}
+    <div class="mapOptions"><div class="group">
     ${xButton('all','map',extent,'outline')}
     ${selectMenu('xTour',{'-':tr('街区导览','Locations'),...tour},xc.choice||'-')}</div>
     ${m==='grid'?'':pair}
     <div class="segments">${Object.entries(xModes()).map(([k,v])=>xButton('mode:'+k,k==='grid'?'grid':null,v,m===k?'active':'')).join('')}</div>
-    <div class="group">${xTool('share','link',tr('保存视图','Save view'))}${xTool('export','download',tr('导出','Export'))}</div>`
-  el('region').onchange=e=>switchRegion(e.target.value)
+    <div class="group">${xTool('share','link',tr('保存视图','Save view'))}${xTool('export','download',tr('导出','Export'))}</div></div>`
+  bindCitySwitch('region',switchRegion)
   el('xTour').onchange=e=>{if(e.target.value!=='-')openCase(e.target.value)}
   if(el('lhs')){
     el('lhs').options[xc.right].disabled=true
