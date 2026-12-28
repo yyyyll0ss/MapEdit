@@ -292,8 +292,6 @@ body.clean :is(#legend,#fold,#layers){display:none}
 <main id="other" hidden></main>
 <button id="leaveClean" data-act="clean">×</button><dialog id="dialog"></dialog>
 <div id="status" role="status">MapEdit · 正在读取实验数据…</div>
-<script src="./mapedit-data-1.js"></script>
-<script src="./mapedit-data-2.js"></script>
 
 <script>'use strict'
 const el=id=>document.getElementById(id)
@@ -308,14 +306,33 @@ const nameOf=k=>({H:'Historical OSM',A:'ADD',M:'MOVE',R:'REPLACE',D:'DELETE',U:t
 const intersects=(a,b)=>a[0]<=b[2]&&a[1]<=b[3]&&a[2]>=b[0]&&a[3]>=b[1]
 const inside=(p,b)=>p[0]>=b[0]&&p[0]<b[2]&&p[1]>=b[1]&&p[1]<b[3]
 const cache=new Map(), photos=new Map()
+// HTTP serves all three study areas. Direct file opens and cross-city views use the curated bundle.
+const windowsOnly=location.protocol==='file:'
+let examplesReady
+function loadExamples(){
+  if(!examplesReady)examplesReady=(async()=>{
+    for(const name of ['mapedit-data-1.js','mapedit-data-2.js']){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script')
+        script.onload=resolve
+        script.onerror=()=>reject(Error(name))
+        script.src='./'+name
+        document.head.appendChild(script)
+      })
+    }
+  })()
+  return examplesReady
+}
 async function data(path){
-  if(offline) {
+  if(windowsOnly||path.startsWith('cross/')){
+    await loadExamples()
     if(!(path in offline)) throw Error(path)
     return offline[path]
   }
-  const res=await fetch('data/'+path)
+  const res=await fetch('data/'+path.replace(/\.json$/,'.bin'))
   if(!res.ok) throw Error(path+' · '+res.status)
-  return res.json()
+  const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
+  return new Response(stream).json()
 }
 function photo(path){
   if(photos.has(path)){
@@ -328,7 +345,7 @@ function photo(path){
   photos.set(path,img)
   img.onload=paint
   img.onerror=()=>failure(Error(path))
-  img.src=offline ? offline[path] : 'data/'+path
+  img.src=windowsOnly||path.startsWith('cross/') ? offline[path] : 'data/'+path
   if(photos.size>160) photos.delete(photos.keys().next().value)
   return null
 }
@@ -353,7 +370,7 @@ function indexCity(meta,items,tiles,root){
   return {...meta,...tiles,...items,root,byId,query}
 }
 async function loadCity(city,letter){
-  const root=offline?letter:city
+  const root=windowsOnly?letter:city
   if(!cache.has(root)){
     const [items,tiles]=await Promise.all(['objects','tiles'].map(k=>data(root+'/'+k+'.json')))
     cache.set(root,indexCity(cities[city],items,tiles,root))
@@ -428,6 +445,9 @@ function background(f,db){
         f.ctx.drawImage(img,snap(a),snap(d),snap(a+img.width*step*f.z)-snap(a),snap(d+img.height*step*f.z)-snap(d))
       }
   })
+  if(db.crops&&db.gsd*f.z*f.ratio>1){
+    for(const crop of db.crops)if(intersects(f.bounds,crop.bounds))missing+=background(f,crop)
+  }
   return missing
 }
 function arrow(f,o){
@@ -554,7 +574,7 @@ function drawMain(ratio){
       ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='#007e6d38';ctx.fillRect(x,y,a-x,d-y);ctx.strokeRect(x,y,a-x,d-y)
     }
   }
-  el('markers').innerHTML=!offline&&!pure&&!dual&&z<.65?db.cases.map(c=>{
+  el('markers').innerHTML=!windowsOnly&&!pure&&!dual&&z<.65?db.cases.map(c=>{
     const [x,y]=f.screen(center(c.bbox))
     return `<button style="left:${x}px;top:${y}px" data-case="${c.letter}">${c.letter}</button>`
   }).join(''):''
@@ -797,11 +817,11 @@ function notify(text,timeout=0){
 }
 function failure(err){
   console.error(err)
-  notify(tr('读取失败，请检查本地数据和服务。','Cannot load local data. ')+err.message)
+  notify(tr('地图加载失败，请刷新重试。','Could not load the map. Reload to retry. ')+err.message)
 }
 function header(){
   document.documentElement.lang=english?'en':'zh-CN'
-  const nav={map:tr('真实场景探索','Real-World Explorer'),cross:tr('跨城市对比','Cross-City Comparison'),stats:tr('编辑行为统计','Editing Statistics'),gallery:tr('典型案例','Case Gallery')}
+  const nav={map:tr('真实场景探索','Real-World Explorer'),stats:tr('编辑行为统计','Editing Statistics'),gallery:tr('典型案例','Case Gallery'),cross:tr('精选跨城对比','Selected Comparisons')}
   const short={map:tr('地图','Map'),cross:tr('跨城对比','Compare'),stats:tr('统计','Stats'),gallery:tr('案例','Cases')}
   el('nav').innerHTML=Object.entries(nav).map(([p,t])=>btn('nav-'+p,p==='cross'?'globe':p==='gallery'?'compare':p,
     `<span>${t}</span><span class="compact">${short[p]}</span>`,(page===p||page==='compare'&&p==='gallery')?'active':'',t)).join('')
@@ -813,12 +833,12 @@ function header(){
 function tourOptions(){
   const out={}
   for(const c of Object.values(cities))for(const item of c.cases)out[item.letter]=item.letter+' · '+title(c.city)+' / '+nameOf(item.code)
-  if(!offline||db.city==="auckland")for(const [k,v] of Object.entries(guides()))if(db.guides[k])out[k]=v
+  if(!windowsOnly||db.city==="auckland")for(const [k,v] of Object.entries(guides()))if(db.guides[k])out[k]=v
   return out
 }
 function renderControls(){
   const {grid,...modes}=xModes()
-  const all=offline?tr('案例全景','Full crop'):tr('查看全区','Study area')
+  const all=windowsOnly?tr('案例全景','Full crop'):tr('查看全区','Study area')
   el('toolbar').innerHTML=`<div class="group">
     <label class="picker">${icon('pin')}<select aria-label="City" id="city">${opts(Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)])),db.city)}</select></label>
     <span id="scene">${names()[db.city]}</span>
@@ -828,8 +848,8 @@ function renderControls(){
     <select aria-label="Guided Tour" id="tour">${opts(tourOptions(),letter)}</select>
     ${tool('next','next',tr('下一案例','Next case'),'outline')}<i class="sep"></i>
     ${tool('share','link',tr('保存当前视图','Bookmark'))}${tool('export','download',tr('导出','Export'))}</div>`
-  el('city').onchange=e=>go(cities[e.target.value].cases[0].letter)
-  el('tour').onchange=e=>go(e.target.value)
+  el('city').onchange=e=>go(cities[e.target.value].cases[0].letter,null,!windowsOnly).catch(failure)
+  el('tour').onchange=e=>{if(e.target.value)go(e.target.value).catch(failure)}
   el('divider').innerHTML='<span>'+icon('arrows',24)+'</span>'
   const left=`${swatch('H')} Historical OSM`,right=`<i class="swatch" style="--c:#35ddba"></i> MapEdit ${tr('更新地图','Updated')}`
   el('leftTag').innerHTML=swap?right:left;el('rightTag').innerHTML=swap?left:right
@@ -849,7 +869,7 @@ function renderControls(){
   el('fold').innerHTML=icon(folded?'prev':'next')
   el('fold').title=tr('切换详情','Toggle inspector')
   el('panel').hidden=folded
-  el('credit').textContent=(offline?tr('精选裁片 · ','Crop · '):'')+'© OpenStreetMap contributors · '+db.credit
+  el('credit').textContent=(windowsOnly?tr('精选裁片 · ','Crop · '):'')+'© OpenStreetMap contributors · '+db.credit
   el('layers').innerHTML=`<h3>${tr('显示图层','Layers')}</h3>${[['historic',historic,'Historical OSM'],['updated',updated,'MapEdit'],['onlyOne',onlyOne,tr('仅选中建筑','Selection only')],['deleted',showDeleted,tr('标记删除位置','Mark removals')]].map(([k,on,label])=>`<label>${label}<input type="checkbox" data-toggle="${k}" ${on?'checked':''}></label>`).join('')}
   <label>${tr('线宽','Width')}<input type="range" min=".4" max="2.4" step=".1" value="${lineScale}" data-toggle="width"></label>
   ${[['H',tr('历史透明度','History opacity')],['U',tr('更新透明度','MapEdit opacity')],['fill',tr('填充','Fill')]].map(([k,t])=>`<label>${t}<input type="range" min="0" max="1" step=".05" value="${alpha[k]}" data-alpha="${k}"></label>`).join('')}`
@@ -881,7 +901,7 @@ function scoped(bounds){
   if(scope==='city')return db.counts
   const b=scope==='box'?box:bounds
   const counts={A:0,M:0,R:0,D:0,U:0,C0:0,C1:0,N0:0,N1:0,E:0}
-  for(const o of db.query(b))if(inside(o.owner,b)&&(!offline||inside(o.owner,db.bounds))){
+  for(const o of db.query(b))if(inside(o.owner,b)&&(!windowsOnly||inside(o.owner,db.bounds))){
     counts[o.code]++;counts.N0+=+!!o.h;counts.N1+=+!!o.u
     if(full.includes(o.code))counts.E++
   }
@@ -912,7 +932,7 @@ function overview(){
     <section><h3>${tr('案例导览','Guided tour')}</h3>
     <p>${tr('点选建筑查看真实操作，按住空格暂时隐藏轮廓。','Select a building to inspect it. Hold Space for imagery.')}</p>
     <div class="row mt">${db.cases.map(c=>btn('tour-'+c.letter,'',c.letter+' · '+nameOf(c.code),'outline')).join('')}
-    ${offline?'':btn('tour-early','clock',guides().early,'outline')}</div></section>`
+    ${windowsOnly?'':btn('tour-early','clock',guides().early,'outline')}</div></section>`
   el('scope').onchange=e=>{scope=e.target.value;paint();remember()}
   paint()
 }
@@ -1029,9 +1049,9 @@ function resetFilters(){
   lineScale=1;onlyOne=false
   Object.assign(alpha,{H:1,U:1,fill:.12})
 }
-async function go(key,restore=null){
+async function go(key,restore=null,area=false){
   const seq=++loadSeq
-  const city=offline&&Object.hasOwn(guides(),key)?'auckland':Object.keys(cities).find(k=>cities[k].cases.some(c=>c.letter===key))||(Object.hasOwn(cities,restore?.get('city'))?restore.get('city'):db?.city)||'auckland'
+  const city=windowsOnly&&Object.hasOwn(guides(),key)?'auckland':Object.keys(cities).find(k=>cities[k].cases.some(c=>c.letter===key))||(Object.hasOwn(cities,restore?.get('city'))?restore.get('city'):db?.city)||'auckland'
   stop();clearTimeout(bookmark)
   notify(tr('读取地图…','Loading map…'))
   const next=await loadCity(city,key)
@@ -1040,6 +1060,11 @@ async function go(key,restore=null){
   const tour=db.cases.find(c=>c.letter===key)
   const o=db.byId.get(tour?.id||db.guides[key])
   resetFilters()
+  if(area){
+    mode='swipe';split=.5;swap=false
+    notify('')
+    return action('all')
+  }
   showDeleted=o?.code==='D'
   let target=o
   if(restore){
@@ -1182,7 +1207,7 @@ async function action(a){
         <p>© OpenStreetMap contributors · ODbL 1.0<br>${Object.values(cities).map(s=>title(s.city)+' · '+s.date+'<br>'+s.credit).join('<br>')}</p>
         <p>${tr('影像经过裁切、重采样、压缩和矢量叠加。OSM 三城无独立真值，新增可能来自漏绘，移除不代表真实损毁。','Imagery cropped, resampled, compressed and overlaid. No independent reference for these OSM scenes. Additions may be omissions. Removal does not establish damage.')}</p>
         <p>MC-BU · test_crosscity · P8-A4 · MapEdit-EditRequiredRegions-v1</p><p><a href="./ATTRIBUTION.txt" target="_blank" rel="noopener">数据来源与署名 / Data credits</a></p>
-        <p>${offline?tr('当前演示包含 11 个真实场景窗口和 21 个跨城图块。编辑统计覆盖完整研究区。请用案例导览切换位置。','This demo includes 11 local windows and 21 cross-city chips. Edit totals cover the full study areas. Use the guided tour to switch locations.'):tr('点击城市旁的「查看全区」浏览当前城市的实验覆盖范围。按 R 返回案例。','Select Study area beside the city to browse its full coverage. Press R to return to the example.')}</p>`);break
+        <p>${windowsOnly?tr('当前演示包含 11 个真实场景窗口和 21 个跨城图块。编辑统计覆盖完整研究区。请用案例导览切换位置。','This demo includes 11 local windows and 21 cross-city chips. Edit totals cover the full study areas. Use the guided tour to switch locations.'):tr('点击城市旁的「查看全区」浏览三处真实应用测试区的全部实验覆盖范围。精选跨城对比只展示 21 个图块。按 R 返回案例。','Select Study area beside the city to see the full real-world study area. Cross-city comparisons cover 21 selected chips. Press R to return to the example.')}</p>`);break
     case 'help':
       modal(tr('使用帮助','Controls'),'<p>'+tr('按住 H / M / G 查看历史、更新或跨城 GT。S 交换，R 重置，F 全屏。','Hold H / M / G for history, MapEdit or cross-city GT. S swaps, R resets, F opens full screen.')+'</p>'+'<p>'+tr('拖动分隔线，双击居中。聚焦分隔线后可用方向键微调。点击左右地图标签查看完整一侧。滚轮或双指缩放，拖动平移，按住空格查看原图。','Drag the divider or use arrow keys. Double-click to center it. Click side labels for a single map. Scroll or pinch to zoom. Hold Space for imagery.')+'</p><p>'+tr('点选建筑后按住还原，仅暂时改变选中对象。M0、M1 等为任务快照，✓ 标出提交状态，终态地图为拼接结果。按 Esc 取消选择或退出简洁视图。','Select a footprint and hold Restore for a temporary local preview. M0, M1 etc. are saved task states. ✓ marks COMMIT. Final map uses assembled geometry. Escape clears selection or exits clean view.')+'</p><p>'+tr('工具栏可横向滑动。手机点右侧箭头可收起面板。','Scroll toolbars sideways. The arrow collapses the panel.')+'</p>');break
     case 'close':el('dialog').close();break
@@ -1203,6 +1228,7 @@ async function action(a){
     case 'focus':if(selected)fitMain(selected.bounds,2.8);else notify(tr('请先点选建筑','Select a building'),1500);break
     case 'all':
       boxMode=false;scope='city';box=null;select(null);renderControls()
+      if(!windowsOnly)el('tour').add(new Option(tr('案例导览','Guided tour'),'',true,true),0)
       fitMain(db.bounds,1.01);break
     case 'recenter':return page==='cross'?xAction('reset'):action('home')
     case 'home':
@@ -1304,8 +1330,8 @@ async function init(){
   header();initMap()
   const key=q.get('case')
   const ok=key&&([...('ABCDEF')].includes(key)||Object.hasOwn(guides(),key))
-  await go(ok?key:'B',ok&&q.has('cam')?q:null)
-  if(q.get('area')==='1'&&!q.has('page')&&!q.has('cam'))await action('all')
+  const area=!windowsOnly&&!q.has('cam')&&(!ok||q.get('area')==='1')
+  await go(ok?key:'B',ok&&q.has('cam')?q:null,area)
   if(q.get('page')==='cross')await navigate('cross',q)
   else if(['stats','gallery'].includes(q.get('page')))await navigate(q.get('page'))
 }
@@ -1353,19 +1379,7 @@ function createIndex(index){
   return {...index,bounds:b,spatial,byId,coarse}
 }
 function xTiles(f){
-  let span=1
-  // Use coarser, geographically aligned JPEGs at regional scales.
-  if(offline)return [...xc.index.byId.values()].filter(t=>intersects(f.bounds,[t.x,t.y-unit,t.x+unit,t.y]))
-  while(span<64&&(f.w/(f.z*unit*span)+1)*(f.h/(f.z*unit*span)+1)>27)span*=4
-  const items=[],step=span*unit,spatial=span===1?xc.index.spatial:xc.index.coarse[span]
-  const [l,b,r,t]=f.bounds
-  for(let i=Math.floor(l/step);i<=Math.floor(r/step);i++){
-    for(let j=Math.floor(b/step);j<=Math.floor(t/step);j++){
-      const tile=spatial.get(i+','+j)
-      if(tile)items.push(tile)
-    }
-  }
-  return items
+  return [...xc.index.byId.values()].filter(t=>intersects(f.bounds,[t.x,t.y-unit,t.x+unit,t.y]))
 }
 function decodeMask(url){
   return new Promise((resolve,reject)=>{
@@ -1710,7 +1724,7 @@ function drawCross(){
   }
   xc.waiting=missing
   el('xNote').textContent=peek!==null?namesX(peek):xc.selecting?tr('拖动框选街区','Drag a neighborhood box'):
-    missing?tr('正在加载图层…','Loading layers…'):empty?(offline?tr('精选图块之外 · 按 R 复位','Outside selected chips · press R'):tr('测试范围外 · 按 R 复位','Outside test coverage · press R')):
+    missing?tr('正在加载图层…','Loading layers…'):empty?tr('精选图块之外 · 按 R 复位','Outside selected chips · press R'):
     coarse&&['instance','links'].includes(xc.err)?tr('放大后显示实例匹配','Zoom in to see instance matches'):
     coarse?tr('概览 · 点击街区放大','Overview · select a neighborhood'):''
 }
@@ -1863,7 +1877,7 @@ function setPair(left,right,lock=false){
 }
 function xControls(){
   const m=xc.mode
-  const extent=offline?tr('精选图块','Selected chips'):tr('查看全区','Study area')
+  const extent=tr('精选图块','Selected chips')
   const methodsMenu=Object.fromEntries(methods.map((s,i)=>[i,s]))
   const pair=`<div class="group methodSelect">
     ${selectMenu('lhs',methodsMenu,xc.left)}
@@ -1918,7 +1932,7 @@ function xControls(){
     b.oncontextmenu=e=>e.preventDefault()
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=resetPeek
   }
-  el('xCredit').textContent=`${offline?tr('精选窗口 · ','Selected chips · '):''}MC-BU · ${sourceLabel[xc.city]} · T2 ${xc.index.years[1]} · 0.30 m`
+  el('xCredit').textContent=`${tr('精选窗口 · ','Selected chips · ')}MC-BU · ${sourceLabel[xc.city]} · T2 ${xc.index.years[1]} · 0.30 m`
   xSettings();xLegend()
 }
 function xLegend(){
@@ -2220,7 +2234,7 @@ async function gallery(){
   ]
   function card(id,city,op,title,text){
     const path='thumb/'+id+'.jpg'
-    return `<article><img loading="lazy" alt="${city}" src="${offline?offline[path]:'data/'+path}">
+    return `<article><img loading="lazy" alt="${city}" src="${windowsOnly?offline[path]:'data/'+path}">
       <div><small>${city} · ${op}</small><h2>${title}</h2><p>${text}</p>
       ${btn('case-'+id,'pin',tr('在地图中打开','Open in map'),'outline')}</div></article>`
   }
@@ -2313,7 +2327,7 @@ function statistics(){
     <div class="card"><div class="line"><h2>${tr('净编辑空间分布','Net edit locations')}</h2>
     ${selectMenu('distribution',Object.fromEntries(['E',...full].map(k=>[k,k==='E'?tr('全部操作','All edits'):nameOf(k)])),'E')}</div>
     <p>${tr('颜色越深，格内操作越多。各城独立分级。','Darker cells contain more edits. Each city has its own scale.')}
-    ${offline?'':tr('点击任一方格查看对应街区。','Click a cell to visit the area.')}</p>
+    ${windowsOnly?'':tr('点击任一方格查看对应街区。','Click a cell to visit the area.')}</p>
     <div class="density">${list.map(c=>`<div><h3>${title(c.city)}</h3><canvas width="400" height="160" id="area${c.city}"></canvas></div>`).join('')}</div></div>`)
   function distribution(){
     const k=el('distribution').value
@@ -2330,7 +2344,7 @@ function statistics(){
       ctx.globalAlpha=1
       const cell=e=>[Math.floor(e.offsetX/canvas.clientWidth*40),Math.floor(e.offsetY/canvas.clientHeight*16)]
       canvas.onmousemove=e=>{const [i,j]=cell(e);canvas.title=title(c.city)+' · '+counts[j*40+i]}
-      if(!offline)canvas.onclick=async e=>{
+      if(!windowsOnly)canvas.onclick=async e=>{
         const [i,j]=cell(e)
         await navigate('map');await go(c.cases[0].letter)
         const [l,b,r,t]=db.bounds,a=(r-l)/40,h=(t-b)/16
@@ -2350,7 +2364,7 @@ async function comparison(){
   }
   if(page!=='compare')return
   const slots=pair.map(({db:d,o},i)=>{
-    const areaChoices=offline?Object.fromEntries(Object.values(cities).flatMap(c=>c.cases.map(r=>[r.letter,title(c.city)+' · '+r.letter]))):
+    const areaChoices=windowsOnly?Object.fromEntries(Object.values(cities).flatMap(c=>c.cases.map(r=>[r.letter,title(c.city)+' · '+r.letter]))):
       Object.fromEntries(Object.keys(cities).map(k=>[k,title(k)]))
     const view=Object.fromEntries([...layers].filter(k=>d.objects.some(v=>kind(v)===k)).map(k=>[k,nameOf(k)]))
     return `<div class="card"><div class="row">${selectMenu('area'+i,areaChoices,d.root)}
@@ -2368,7 +2382,7 @@ async function comparison(){
   el('sync').onchange=e=>{sync=e.target.checked;compareZoom=[1,1];paint()}
   for(const i of [0,1]){
     el('area'+i).onchange=async e=>{
-      const v=e.target.value,c=offline?Object.keys(cities).find(k=>cities[k].cases.some(r=>r.letter===v)):v
+      const v=e.target.value,c=windowsOnly?Object.keys(cities).find(k=>cities[k].cases.some(r=>r.letter===v)):v
       const d=await loadCity(c,v)
       pair[i]={db:d,o:d.byId.get((d.cases.find(r=>r.letter===v)||d.cases[0]).id)}
       await comparison()
@@ -2416,7 +2430,7 @@ async function pageAction(task,k){
   }
   if(task==='jump'){
     const p=pair[k]
-    await navigate('map');await go(offline?p.db.root:p.db.cases[0].letter)
+    await navigate('map');await go(windowsOnly?p.db.root:p.db.cases[0].letter)
     mode='overlay';select(p.o);renderControls();fitMain(p.o.bounds,3.5);return
   }
   if(task==='case')return openCase(k)
